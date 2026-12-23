@@ -1,0 +1,9 @@
+{
+  "name": "dijital-sanatlar-atolyesi",
+  "version": "1.0.0",
+  "description": "Dijital Sanatlar seçmeli dersi ve kulübü için öğrenme platformu",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.171.0" },
+  "private": true,
+  "type": "module"
+}

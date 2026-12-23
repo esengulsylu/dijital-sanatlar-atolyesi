@@ -1,0 +1,432 @@
+// Dijital Sanatlar Atölyesi — öğrenci uygulaması
+import { LESSONS, STEPS, CHAL, QUIZ, TEST, TEST_NAMES, FAQ, FACTS, ARTISTS, PLAN, HEDEFLER, GAMES, MOTIFS, motif } from "./content.js";
+import { GAME_FN, PIX_COLS } from "./games.js";
+import { garden, paint, BAND_STYLES, confetti } from "./art.js";
+
+/* ================================================================ yardımcılar */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const app = $("#app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toast = (m) => { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
+window.toast = toast;
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+let TOKEN = store.get("dsa-token");
+async function api(path, data) {
+  const opt = { headers: { "content-type": "application/json" } };
+  if (TOKEN) opt.headers.authorization = "Bearer " + TOKEN;
+  if (data !== undefined) { opt.method = "POST"; opt.body = JSON.stringify(data); }
+  let r;
+  try { r = await fetch(path, opt); } catch { throw new Error("İnternet bağlantısı yok gibi görünüyor. Biraz sonra tekrar dene."); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== "/api/login") { TOKEN = null; store.set("dsa-token", null); location.hash = "#giris"; route(); }
+  if (!r.ok) throw new Error(j.error || "Bir sorun oldu.");
+  return j;
+}
+const event = (type, detail = "", weekId = null) => api("/api/event", { type, detail, weekId }).catch(() => {});
+const md = (s) => esc(s).split(/\n{2,}/).map((p) => {
+  const f = (x) => x.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  if (/^- /m.test(p)) return "<ul>" + p.split("\n").map((l) => `<li>${f(l.replace(/^- /, ""))}</li>`).join("") + "</ul>";
+  return `<p>${f(p).replace(/\n/g, "<br>")}</p>`;
+}).join("");
+const LEVELS = ["Yeni Tasarımcı", "Çırak", "Kalfa", "Usta", "İmzalı Usta"];
+const LOGO = `<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ff3d8b"/><stop offset="1" stop-color="#33e1ff"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M20 6l6 10-6 6-6-6zM20 34l6-10-6-6-6 6zM6 20l10-6 6 6-6 6zM34 20l-10-6-6 6 6 6z" fill="#fff"/><circle cx="20" cy="20" r="3" fill="#1b1536"/></svg>`;
+
+let H = null; // ana sayfa verisi
+let stopBg = garden($("#bg"));
+
+/* ================================================================ yönlendirme */
+async function route() {
+  closeAsk();
+  const h = location.hash.slice(1);
+  if (!TOKEN) return renderLogin();
+  try {
+    if (h.startsWith("hafta-")) return await renderWeek(+h.slice(6));
+    if (h.startsWith("oyun-")) return await renderGame(h.slice(5));
+    return await renderHome();
+  } catch (e) { app.innerHTML = `<div class="wrap" style="padding:20vh 16px;color:#fff"><h2>Bir sorun oldu</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Yeniden dene</button></div>`; }
+}
+addEventListener("hashchange", route);
+const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
+
+/* ================================================================ giriş / kayıt */
+async function renderLogin() {
+  $("#askBtn").classList.add("hide");
+  app.innerHTML = `<main class="login">
+    <div><h1>Dijital Sanatlar Atölyesi</h1>
+      <p class="lead">Kilim motiflerinden piksel sanatına, ebrudan animasyona… Burada oynayarak öğreniyor, kendi eserlerini üretiyorsun.</p>
+      <p style="color:#cfc8f5">Arka planda gördüğün ışıklı bahçe de bir dijital sanat eseri: bilgisayar onu her an yeniden çiziyor.</p></div>
+    <div class="card">
+      <div class="tabs" role="tablist"><button class="on" data-tab="in">Giriş yap</button><button data-tab="up">İlk kez geldim</button></div>
+      <div id="tabIn">
+        <label for="lCls">Şuben</label><select id="lCls"><option value="">Seç</option></select>
+        <label for="lName">Adın</label><select id="lName" disabled><option>Önce şubeni seç</option></select>
+        <label for="lPin">PIN (4 rakam)</label><input id="lPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        <p class="err" id="lErr"></p><button class="btn" id="lGo" style="width:100%">Atölyeye gir</button>
+      </div>
+      <div id="tabUp" class="hide">
+        <label for="rCls">Şuben</label><select id="rCls"><option value="">Seç</option></select>
+        <label for="rName">Adın ve soyadın</label><input id="rName" autocomplete="off" placeholder="Örnek: Ayşe Yılmaz">
+        <label for="rNick">Atölye takma adın</label><input id="rNick" autocomplete="off" maxlength="24" placeholder="Örnek: Mavi Lale">
+        <p class="small muted" style="margin:4px 0 0">Takma adın arkadaşlarına görünür; gerçek adını sadece öğretmenin görür.</p>
+        <label for="rPin">Kendine 4 rakamlı bir PIN seç</label><input id="rPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        <label for="rPin2">PIN'i tekrar yaz</label><input id="rPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        <p class="small muted">PIN'ini unutma! Unutursan öğretmenin sıfırlar.</p>
+        <p class="err" id="rErr"></p><button class="btn" id="rGo" style="width:100%">Kaydımı oluştur</button>
+      </div>
+    </div></main>`;
+  const { classes } = await api("/api/classes");
+  for (const s of ["#lCls", "#rCls"]) $(s).insertAdjacentHTML("beforeend", classes.map((c) => `<option>${c}</option>`).join(""));
+  $$("[data-tab]").forEach((b) => b.onclick = () => { $$("[data-tab]").forEach((x) => x.classList.toggle("on", x === b)); $("#tabIn").classList.toggle("hide", b.dataset.tab !== "in"); $("#tabUp").classList.toggle("hide", b.dataset.tab !== "up"); });
+  $("#lCls").onchange = async () => {
+    const sel = $("#lName"); sel.disabled = true; sel.innerHTML = "<option>Yükleniyor…</option>";
+    const { students } = await api("/api/names?cls=" + encodeURIComponent($("#lCls").value));
+    sel.innerHTML = students.length ? `<option value="">Adını seç</option>` + students.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("") : `<option value="">Bu şubede kayıt yok. "İlk kez geldim"e tıkla.</option>`;
+    sel.disabled = !students.length;
+  };
+  const doLogin = async () => {
+    $("#lErr").textContent = "";
+    try { const r = await api("/api/login", { studentId: +$("#lName").value, pin: $("#lPin").value }); TOKEN = r.token; store.set("dsa-token", TOKEN); go("#ana"); }
+    catch (e) { $("#lErr").textContent = e.message; }
+  };
+  $("#lGo").onclick = doLogin; $("#lPin").onkeydown = (e) => { if (e.key === "Enter") doLogin(); };
+  $("#rGo").onclick = async () => {
+    $("#rErr").textContent = "";
+    if ($("#rPin").value !== $("#rPin2").value) { $("#rErr").textContent = "İki PIN aynı değil."; return; }
+    try { const r = await api("/api/register", { cls: $("#rCls").value, name: $("#rName").value, nick: $("#rNick").value, pin: $("#rPin").value }); TOKEN = r.token; store.set("dsa-token", TOKEN); go("#ana"); }
+    catch (e) { $("#rErr").textContent = e.message; }
+  };
+}
+
+/* ================================================================ ortak üst çubuk */
+function levelOf(subs) { return Math.min(4, new Set(subs.filter((s) => s.status !== "draft" && /^t[1-4]$/.test(s.block_id)).map((s) => s.week_id + ":" + s.block_id)).size); }
+function topbar(home = false) {
+  const lv = H ? levelOf(H.subs) : 0;
+  return `<header class="top"><div class="wrap">
+    <a class="logo" href="#ana">${LOGO}<span>Dijital Sanatlar Atölyesi</span></a>
+    ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#oyunlar">Oyunlar</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
+    <div class="me"><span>${esc(H?.me?.nick || "")}</span><span class="lvl" title="Seviyen">${LEVELS[lv]}</span><button class="btn3" id="out">Çıkış</button></div>
+  </div></header>`;
+}
+function bindTop() {
+  $("#out").onclick = async () => { await api("/api/logout", {}).catch(() => {}); TOKEN = null; store.set("dsa-token", null); location.hash = "#giris"; route(); };
+  $("#askBtn").classList.remove("hide");
+}
+
+/* ================================================================ rozetler (oyunlardan) */
+function badges(prog) {
+  const g = prog.find((p) => p.week_id === 0)?.data?.games || {};
+  const b = [];
+  if (g.simetri) b.push("Simetri Ustası");
+  if (g.motif && g.motif.err <= 2) b.push("Motif Avcısı");
+  if (g.ebru && g.ebru.colors >= 4) b.push("Su Ressamı");
+  if (g.afis && g.afis.correct >= 3) b.push("Afiş Dedektifi");
+  if (g.piksel) b.push("Piksel Ressamı");
+  if ((prog.find((p) => p.week_id === 0)?.data?.facts || 0) >= 5) b.push("Bilgi Kâşifi");
+  return b;
+}
+async function saveGame(key, result, weekId, blockId) {
+  const g0 = H?.prog.find((p) => p.week_id === 0)?.data?.games || {};
+  g0[key] = { ...result, at: Date.now() };
+  await api("/api/progress", { weekId: 0, data: { games: g0 } }).catch(() => {});
+  if (weekId) await api("/api/progress", { weekId, data: { ["game_" + blockId]: { ...result, at: Date.now() } } }).catch(() => {});
+  event("game", JSON.stringify({ key, ...result, pix: undefined }), weekId || null);
+  confetti();
+}
+
+/* ================================================================ ana sayfa */
+async function renderHome() {
+  H = await api("/api/home");
+  const subMap = {}; H.subs.forEach((s) => subMap[s.week_id + ":" + s.block_id] = s);
+  const pct = (w) => H.prog.find((p) => p.week_id === w.id)?.data?.pct || 0;
+  const next = H.weeks.find((w) => pct(w) < 100) || H.weeks[H.weeks.length - 1];
+  const bd = badges(H.prog);
+  const lv = levelOf(H.subs);
+  app.innerHTML = topbar(true) + `<main class="wrap">
+  <section class="hello">
+    <div><h1>Merhaba ${esc(H.me.nick)}!</h1>
+      <p>Bugün yeni bir şey üretmeye hazır mısın? Seviyen: <b style="color:var(--gold)">${LEVELS[lv]}</b>. ${lv < 4 ? "Görevleri teslim ettikçe yükseleceksin." : "Atölyenin imzalı ustasısın!"}</p>
+      <div>${bd.length ? bd.map((b) => `<span class="badge">★ ${esc(b)}</span>`).join("") : `<span class="small" style="color:#cfc8f5">Oyun Köşesi'nde oynadıkça rozet toplayacaksın.</span>`}</div>
+    </div>
+    ${next ? `<div class="now" id="nowCard" style="--c:${esc(next.color)}"><span class="pill" style="background:rgba(255,255,255,.25);color:#fff">Şimdi sırada · ${esc(next.date_label || "")}</span><h3>${esc(next.title)}</h3><p>${esc(next.subtitle || "")}</p>
+      <div class="bar" style="background:rgba(255,255,255,.3);margin:10px 0"><i style="width:${pct(next)}%"></i></div>
+      <a class="btn2" style="display:inline-block;text-decoration:none;padding:11px 22px;border-radius:14px;font-weight:800" href="#hafta-${next.id}">${pct(next) ? "Devam et" : "Başla"} →</a>
+      <svg class="deco" viewBox="0 0 100 100">${motif("goz", 100).replace(/<\/?svg[^>]*>/g, "")}</svg></div>` : `<div class="now"><h3>Yakında yeni içerik geliyor!</h3></div>`}
+  </section>
+
+  ${H.wall.length ? `<section class="sec" id="tebrik"><h2>Tebrikler, harika işler çıkardınız!</h2><p class="sub">Bu yıl birlikte yaptıklarımız</p>
+    <div class="wall">${H.wall.map((w) => `<div class="cheer"><div class="ribbon"></div><h3>${esc(w.title)}</h3><p>${esc(w.text || "")}</p>${w.asset ? `<img src="/img/${esc(w.asset)}" alt="${esc(w.title)}" loading="lazy">` : ""}</div>`).join("")}</div></section>` : ""}
+
+  <section class="sec" id="haftalar"><h2>Haftalar</h2><p class="sub">Her hafta yeni içerik açılıyor. Bir karta tıkla ve başla.</p>
+    <div class="grid">${H.weeks.map((w, i) => { const p = pct(w); return `<a class="week" href="#hafta-${w.id}" style="--c:${esc(w.color)};text-decoration:none"><div class="band"><canvas data-art="${BAND_STYLES[i % BAND_STYLES.length]}" data-seed="${w.id}"></canvas></div>
+      <div class="in"><span class="small muted">${esc(w.date_label || "")}</span><strong>${esc(w.title)}</strong><span class="small">${esc(w.subtitle || "")}</span>
+      <div class="bar" style="margin-top:auto"><i style="width:${p}%"></i></div><span class="small">${p >= 100 ? "Tamamlandı ✓" : p ? "%" + p + " tamam" : "Henüz başlamadın"}</span></div></a>`; }).join("")}</div></section>
+
+  ${H.subs.length ? `<section class="sec" id="teslimler"><h2>Teslimlerim</h2><p class="sub">Öğretmeninin notları burada görünür.</p><div class="sublist">${H.subs.map((s) => `<div class="sub-i"><div><b>${esc(s.title || "Hafta")}</b> · <span class="small muted">${esc(s.block_id)}</span></div>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`).join("")}</div></section>` : ""}
+
+  <section class="sec" id="oyunlar"><h2>Oyun Köşesi</h2><p class="sub">Yarış yok, puan tablosu yok. Oyna, keşfet, rozetini al!</p>
+    <div class="grid">${GAMES.map((g) => `<a class="game" href="#oyun-${g.key}" style="--c:${g.renk};text-decoration:none"><strong>${esc(g.ad)}</strong><span>${esc(g.acik)}</span><span style="margin-top:auto;font-weight:800">Oyna →</span></a>`).join("")}</div></section>
+
+  <section class="sec" id="galeri"><h2>Dijital Sanat Galerisi</h2><p class="sub">Dijital sanatla neler yapılıyor? Türkiye'den ve dünyadan örnekler. Görseller, bu atölyenin bilgisayarının o türü andıran kendi çizimleridir.</p>
+    <div class="grid">${ARTISTS.map((a, i) => `<article class="artist"><canvas data-art="${a.art}" data-seed="${i + 3}" aria-hidden="true"></canvas><div class="in"><span class="pill" style="background:${a.renk}">${esc(a.alan)}</span><h3 style="margin-top:8px">${esc(a.ad)}</h3><p>${esc(a.metin)}</p><p><b>Eser:</b> ${esc(a.eser)}</p><div class="q">Düşün: ${esc(a.soru)}</div></div></article>`).join("")}</div></section>
+
+  <section class="sec" id="ders"><h2>Dijital Sanatlar dersi</h2><p class="sub">Bu derste ne yapıyoruz, neden yapıyoruz?</p>
+    <div class="about">
+      <div class="card"><h3>Bu dersin amacı</h3><p>Dijital Sanatlar, sanatı bilgisayarla buluşturan bir seçmeli derstir. Sanat tema alanındaki hedeflerimiz:</p><ol>${HEDEFLER.map((h) => `<li>${esc(h)}</li>`).join("")}</ol><p>Burada not kaygısı yok: deniyoruz, yanılıyoruz, yeniden yapıyoruz. Ürün kadar üretirken yaşadığın süreç de önemli.</p></div>
+      <div class="card"><h3>Bu yıl neler yapıyoruz?</h3>${PLAN.map((d) => `<h4>${esc(d.d)}</h4><ul>${d.t.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`).join("")}</div>
+    </div></section>
+
+  ${H.questions.length ? `<section class="sec" id="sorular"><h2>Sorularım</h2><div class="sublist">${H.questions.map((q) => `<div class="sub-i"><div><b>Soru:</b> ${esc(q.text)}</div>${q.answer ? `<div class="fb"><b>Öğretmenin cevabı:</b> ${esc(q.answer)}</div>` : `<span class="pill wait">Cevap bekleniyor</span>`}</div>`).join("")}</div></section>` : ""}
+  </main><footer>Dijital Sanatlar Atölyesi · ODTÜ Geliştirme Vakfı Okulları · Bu atölyede yaptığın her şey yalnızca öğretmenine görünür.</footer>`;
+  bindTop();
+  $$("canvas[data-art]").forEach((c) => paint(c, c.dataset.art, +c.dataset.seed));
+  const anchor = location.hash.slice(1);
+  if (["haftalar", "oyunlar", "galeri", "ders", "tebrik", "teslimler", "sorular"].includes(anchor)) $("#" + anchor)?.scrollIntoView();
+  setAskCtx(["giris", "teslim", "ders", "oyun"]);
+  if (!H.me.tour_done) setTimeout(tour, 600);
+  startFacts();
+}
+const statusPill = (s) => ({ draft: `<span class="pill">Taslak</span>`, submitted: `<span class="pill wait">Teslim edildi, öğretmen bakacak</span>`, approved: `<span class="pill ok">Onaylandı ✓</span>`, returned: `<span class="pill back">Düzeltme istendi</span>` }[s] || "");
+
+/* ================================================================ site turu */
+function tour() {
+  if ($("#tour")) return;
+  const steps = [
+    ["#nowCard", "Şimdi sırada", "Bu hafta yapman gereken her şey bu kartın arkasında. Tıkla ve başla."],
+    ["#haftalar", "Haftalar", "Öğretmenin her hafta buraya yeni içerik ekler. Bitirdiklerin yeşil işaret alır."],
+    ["#oyunlar", "Oyun Köşesi", "Erken bitirdiğinde ya da mola verdiğinde oyun oyna, rozet topla."],
+    ["#galeri", "Galeri", "Dijital sanatla neler yapıldığını burada keşfet."],
+    ["#askBtn", "Usta Asistan", "Takıldığın her an bana bas. Sorunun cevabı büyük ihtimalle bende!"],
+  ].filter((s) => $(s[0]));
+  let i = 0;
+  const ov = document.createElement("div"); ov.id = "tour"; document.body.appendChild(ov);
+  const show = () => {
+    $$(".spot").forEach((x) => x.classList.remove("spot"));
+    if (i >= steps.length) { ov.remove(); api("/api/tour-done", {}).catch(() => {}); if (H) H.me.tour_done = 1; return; }
+    const [sel, h, t] = steps[i], el = $(sel); el.scrollIntoView({ block: "center", behavior: "instant" }); el.classList.add("spot");
+    setTimeout(() => {
+      ov.innerHTML = `<div class="tip" style="bottom:20px;left:50%;transform:translateX(-50%)"><span class="small muted">${i + 1}/${steps.length}</span><h3>${h}</h3><p>${t}</p><div class="row"><button class="btn" id="tNext">${i === steps.length - 1 ? "Başlayalım!" : "İleri"}</button><button class="btn2" id="tSkip">Turu geç</button></div></div>`;
+      $("#tNext").onclick = () => { i++; show(); }; $("#tSkip").onclick = () => { i = steps.length; show(); };
+    }, 350);
+  };
+  show();
+}
+
+/* ================================================================ kısa bilgiler */
+let factTimer = null;
+function startFacts() {
+  if (factTimer) return;
+  const pop = () => {
+    if ($("#fact") || $("#tour")) return;
+    const seen = +(store.get("dsa-fact") || 0), f = FACTS[seen % FACTS.length]; store.set("dsa-fact", seen + 1);
+    const d = document.createElement("div"); d.id = "fact"; d.setAttribute("role", "status");
+    d.innerHTML = `<b>Biliyor muydun?</b><p style="margin:6px 0 10px">${esc(f)}</p><button class="btn2" id="factX">Kapat</button>`;
+    document.body.appendChild(d);
+    $("#factX").onclick = () => d.remove(); setTimeout(() => d.remove(), 20000);
+    const g0 = H?.prog.find((p) => p.week_id === 0); const n = (g0?.data?.facts || 0) + 1;
+    if (g0) g0.data.facts = n; else H?.prog.push({ week_id: 0, data: { facts: n } });
+    api("/api/progress", { weekId: 0, data: { facts: n } }).catch(() => {});
+  };
+  setTimeout(pop, 25000); factTimer = setInterval(pop, 4 * 60000);
+}
+
+/* ================================================================ hafta sayfası */
+async function renderWeek(id) {
+  if (!H) H = await api("/api/home");
+  const W = await api("/api/week/" + id);
+  const wk = W.week, P = W.progress || {}, SUB = {}; W.subs.forEach((s) => SUB[s.block_id] = s);
+  const saveP = (data) => { Object.assign(P, data); return api("/api/progress", { weekId: id, data }).catch(() => {}); };
+  app.innerHTML = topbar() + `<main class="wrap"><section class="whead" style="--c:${esc(wk.color)}"><a href="#haftalar" style="color:#cfc8f5">← Haftalar</a><br><span class="tag">${esc(wk.date_label || "")}</span><h1>${esc(wk.title)}</h1><p style="color:#e3defc;font-size:19px">${esc(wk.subtitle || "")}</p><div class="bar" style="max-width:420px"><i id="wpct" style="width:0%"></i></div></section><div id="blocks"></div></main><footer>Bitirdiğin her adım kendiliğinden kaydedilir.</footer>`;
+  bindTop();
+  const holder = $("#blocks"), dones = {};
+  const update = () => {
+    const keys = Object.keys(dones); const n = keys.filter((k) => dones[k]()).length;
+    const pct = keys.length ? Math.round(n / keys.length * 100) : 100;
+    $("#wpct").style.width = pct + "%";
+    if (P.pct !== pct) { const was = P.pct || 0; saveP({ pct }); if (pct === 100 && was < 100) { confetti(); toast("Bu haftanın bütün adımlarını bitirdin. Harikasın!"); } }
+  };
+  const tags = new Set(["teslim"]);
+  for (const b of wk.blocks) {
+    const sec = document.createElement("section"); sec.className = "blk"; holder.appendChild(sec);
+    const R = BLOCK[b.t]; if (!R) continue;
+    const d = R(sec, b, { id, P, saveP, SUB, update, tags, W });
+    if (d) dones[b.id] = d;
+  }
+  setAskCtx([...tags]); update(); startFacts();
+}
+
+const BLOCK = {
+  text(el, b) { el.innerHTML = `<div class="card">${b.h ? `<h3>${esc(b.h)}</h3>` : ""}${md(b.md || "")}</div>`; },
+  brief(el, b) { el.innerHTML = `<div class="brief"><span class="env">Anadolu Motif Müzesi'nden yeni bir sipariş zarfı · Seviye: ${esc(b.level || "")}</span><q>${esc(b.text)}</q><p style="margin:0;color:#cfc8f5" class="small">Müze hayalidir; bu atölye için uydurulmuştur. Teslim edince bir üst seviyeye geçeceksin!</p></div>`; },
+  image(el, b) { el.innerHTML = `<figure class="card" style="margin:0"><img src="/img/${esc(b.asset)}" alt="${esc(b.cap || "")}" loading="lazy" style="border-radius:14px;margin:0 auto">${b.cap ? `<figcaption class="small muted" style="margin-top:8px">${esc(b.cap)}</figcaption>` : ""}</figure>`; },
+  video(el, b) {
+    const m = String(b.url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+    el.innerHTML = `<div class="card">${b.h ? `<h3>${esc(b.h)}</h3>` : ""}${m ? `<div style="position:relative;aspect-ratio:16/9"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}" title="${esc(b.h || "video")}" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px" allowfullscreen loading="lazy"></iframe></div>` : /^https:\/\//.test(b.url || "") ? `<a class="btn" style="display:inline-block;text-decoration:none" href="${esc(b.url)}" target="_blank" rel="noopener">Videoyu aç</a>` : ""}${b.cap ? `<p class="small muted">${esc(b.cap)}</p>` : ""}</div>`;
+  },
+  link(el, b) { el.innerHTML = `<div class="card"><h3>${esc(b.h || "Bağlantı")}</h3>${b.text ? `<p>${esc(b.text)}</p>` : ""}${/^https:\/\//.test(b.url || "") ? `<a class="btn" style="display:inline-block;text-decoration:none" href="${esc(b.url)}" target="_blank" rel="noopener">Aç</a>` : ""}</div>`; },
+
+  lessons(el, b, C) {
+    const L = LESSONS[b.key] || []; const k = "les_" + b.id; const seen = new Set(C.P[k] || []); let i = 0;
+    C.tags.add("ders"); C.tags.add("hak");
+    const draw = () => {
+      seen.add(i); C.saveP({ [k]: [...seen] }); C.update();
+      el.innerHTML = `<div class="card"><span class="pill">Ders ${i + 1} / ${L.length}</span><div class="lesson" style="margin-top:10px"><div><h3>${L[i].h}</h3>${L[i].p}</div><div>${L[i].v}</div></div>
+      <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn2" data-d="-1" ${i ? "" : "disabled"}>← Önceki</button><div class="dots">${L.map((_, j) => `<i class="${j === i ? "on" : seen.has(j) ? "seen" : ""}"></i>`).join("")}</div><button class="btn" data-d="1">${i === L.length - 1 ? "Dersler bitti ✓" : "Sonraki →"}</button></div></div>`;
+      $$("[data-d]", el).forEach((x) => x.onclick = () => { const n = i + +x.dataset.d; if (n >= 0 && n < L.length) { i = n; draw(); el.scrollIntoView({ block: "start" }); } else if (n >= L.length) toast("Dersleri bitirdin! Aşağıdaki adımla devam et."); });
+    };
+    draw();
+    return () => seen.size >= L.length;
+  },
+
+  quiz(el, b, C) {
+    const Q = QUIZ[b.key] || []; const k = "quiz_" + b.id; const st = C.P[k] || {};
+    el.innerHTML = `<div class="card"><h3>Kendini kontrol et</h3><p class="muted">Bu bir sınav değil. Yanlış yaparsan ipucunu okuyup tekrar dene.</p>${Q.map((q, i) => `<div style="margin:16px 0"><p style="font-weight:800;margin:0 0 6px">${i + 1}. ${esc(q[0])}</p>${q[1].map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}">${esc(o)}</button>`).join("")}<p class="small" id="${b.id}f${i}"></p></div>`).join("")}</div>`;
+    const show = (i, ok) => { const f = $("#" + b.id + "f" + i, el); f.style.color = ok ? "#11703a" : "#a3122e"; f.textContent = (ok ? "Doğru! " : "Tekrar dene. İpucu: ") + Q[i][3]; if (ok) $(`.opt[data-q="${i}"][data-o="${Q[i][2]}"]`, el).classList.add("ok"); };
+    Object.entries(st).forEach(([i, r]) => r.ok && show(+i, true));
+    $$(".opt", el).forEach((x) => x.onclick = () => {
+      const i = +x.dataset.q, j = +x.dataset.o; const r = st[i] ||= { tries: 0, ok: false }; if (r.ok) return; r.tries++;
+      r.ok = j === Q[i][2]; show(i, r.ok); C.saveP({ [k]: st }); C.update();
+    });
+    return () => Q.every((_, i) => st[i]?.ok);
+  },
+
+  game(el, b, C) {
+    const g = GAMES.find((x) => x.key === b.key); const k = "game_" + b.id;
+    C.tags.add("oyun");
+    const done = () => !!C.P[k];
+    el.innerHTML = `<div class="card" style="border-top:10px solid ${g?.renk || "#a98bff"}"><h3>Oyun: ${esc(g?.ad || b.key)}</h3><p>${esc(g?.acik || "")}</p>${done() ? `<p class="pill ok">Bu oyunu bitirdin ✓ İstersen tekrar oynayabilirsin.</p>` : ""}<button class="btn" id="go${b.id}">Oyunu başlat</button><div id="gm${b.id}" style="margin-top:12px"></div></div>`;
+    $("#go" + b.id, el).onclick = (e) => {
+      e.target.remove();
+      GAME_FN[b.key]($("#gm" + b.id, el), async (res) => { C.P[k] = res; await saveGame(b.key, res, C.id, b.id); C.update(); });
+    };
+    return done;
+  },
+
+  task(el, b, C) {
+    const sub = C.SUB[b.id] || { data: {}, status: "draft" }; const data = { ...(sub.data || {}) };
+    const steps = STEPS[b.steps] || []; const sk = "steps_" + b.id; const chk = C.P[sk] || {};
+    steps.forEach((s) => C.tags.add(s.f)); C.tags.add("geri"); C.tags.add("link"); C.tags.add("indir");
+    const locked = sub.status === "approved";
+    el.innerHTML = `<div class="card" style="border-top:10px solid var(--pink)"><h3>${esc(b.title || "Görev")}</h3>${b.prompt ? md(b.prompt) : ""}
+      ${steps.length ? `<h4>Canva'da adım adım</h4><p class="muted small">Her adımı yapınca kutucuğunu işaretle. Takılırsan sağ alttaki <b>Usta Asistan</b>'a bas; o adımın sorularını gösterir.</p>${steps.map((s, i) => `<label class="chk${chk[i] ? " done" : ""}"><input type="checkbox" data-s="${i}" ${chk[i] ? "checked" : ""}><span><b>${i + 1}. ${esc(s.t)}</b><br>${esc(s.d)}</span></label>`).join("")}` : ""}
+      <h4 style="margin-top:20px">Teslim</h4>
+      <div id="f${b.id}">${(b.fields || []).map((f) => field(f, data[f.k], locked)).join("")}</div>
+      ${b.challenge ? `<div class="box" style="margin-top:16px"><b>Usta Meydan Okuması (erken bitirenler için):</b> ${esc(CHAL[b.challenge] || b.challenge)}<label class="chk" style="margin-top:8px"><input type="checkbox" id="ch${b.id}" ${data._chal ? "checked" : ""} ${locked ? "disabled" : ""}><span>Meydan okumayı yaptım</span></label></div>` : ""}
+      <div class="row" style="margin-top:14px"><button class="btn" id="sb${b.id}" ${locked ? "disabled" : ""}>${sub.status === "submitted" ? "Güncelleyip yeniden teslim et" : "Teslim et"}</button><span class="saved" id="sv${b.id}">${sub.status !== "draft" || Object.keys(data).length ? "Kaydedildi" : ""}</span></div>
+      <div id="st${b.id}">${statusBox(sub)}</div></div>`;
+    let tmr = null;
+    const save = (submit = false) => api("/api/submission", { weekId: C.id, blockId: b.id, data, submit }).then((r) => { sub.status = r.status; $("#sv" + b.id, el).textContent = "Kaydedildi " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }); return r; });
+    const later = () => { $("#sv" + b.id, el).textContent = "Kaydediliyor…"; clearTimeout(tmr); tmr = setTimeout(() => save().catch((e) => toast(e.message)), 900); };
+    $$("[data-s]", el).forEach((c) => c.onchange = () => { chk[c.dataset.s] = c.checked ? Date.now() : 0; c.closest(".chk").classList.toggle("done", c.checked); C.saveP({ [sk]: chk }); C.update(); });
+    $$("[data-k]", el).forEach((inp) => {
+      if (inp.type === "file") inp.onchange = async () => {
+        const fl = inp.files[0]; if (!fl) return; const box = $("#up_" + inp.dataset.k, el); box.textContent = "Yükleniyor…";
+        try { const r = await upload(fl); data[inp.dataset.k] = r.ref; box.innerHTML = preview(r.ref, r.mime); save().catch(() => {}); toast("Dosyan yüklendi!"); event("upload", inp.dataset.k, C.id); }
+        catch (e) { box.textContent = e.message; }
+      };
+      else inp.oninput = inp.onchange = () => { data[inp.dataset.k] = inp.value; later(); };
+    });
+    const ch = $("#ch" + b.id, el); if (ch) ch.onchange = () => { data._chal = ch.checked; later(); };
+    $("#sb" + b.id, el).onclick = async () => {
+      if (steps.length && !steps.every((_, i) => chk[i])) { toast("Önce Canva adımlarının hepsini işaretle."); return; }
+      for (const f of b.fields || []) {
+        const v = String(data[f.k] || "").trim();
+        if (!v) { toast(`"${f.label}" kutusunu doldur.`); return; }
+        if (f.type === "canva" && !/^https:\/\/(www\.)?canva\.com\//.test(v)) { toast("Canva bağlantın https://www.canva.com ile başlamalı."); return; }
+      }
+      try { await save(true); $("#st" + b.id, el).innerHTML = statusBox(sub); confetti(); toast("Teslim ettin! Öğretmenin bakacak."); H = await api("/api/home"); $(".lvl").textContent = LEVELS[levelOf(H.subs)]; C.update(); }
+      catch (e) { toast(e.message); }
+    };
+    return () => sub.status !== "draft";
+  },
+
+  test(el, b, C) {
+    const key = b.key; const done = () => C.W.tests.includes(key);
+    C.tags.add("test");
+    const intro = { on: "Bu testi projeye başlamadan çözüyorsun. Bilmediğin soruların olması çok normal; en doğru bildiğini seç.", son: "Aynı soruları şimdi bir daha çöz. Bakalım neler öğrendin!", gec: "Aynı soruları bir kez daha çöz. Hatırladığın kadarını cevapla." }[key] || "";
+    const draw = () => {
+      if (done()) { el.innerHTML = `<div class="card" style="border-top:10px solid var(--cyan)"><h3>${esc(TEST_NAMES[key] || "Test")}</h3><p class="pill ok">Bu testi tamamladın. Teşekkürler!</p></div>`; return; }
+      el.innerHTML = `<div class="card" style="border-top:10px solid var(--cyan)"><h3>${esc(TEST_NAMES[key] || "Test")}</h3><p>${intro}</p><p class="muted small">17 soru · Bu testte doğru-yanlış gösterilmez · Not değildir · Bitirince "Testi gönder"e bas.</p><button class="btn" id="tb${b.id}">Teste başla</button><div id="tq${b.id}"></div></div>`;
+      $("#tb" + b.id, el).onclick = (e) => {
+        e.target.remove(); const ans = Array(TEST.length).fill(-1), ch = Array(TEST.length).fill(0), t0 = Date.now();
+        const box = $("#tq" + b.id, el);
+        box.innerHTML = TEST.map((q, i) => `<div style="margin:18px 0"><p style="font-weight:800;margin:0 0 6px">${i + 1}. ${esc(q[0])}</p>${q[1].map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}">${"abcd"[j]}) ${esc(o)}</button>`).join("")}</div>`).join("") + `<p class="small muted" id="tl${b.id}"></p><button class="btn" id="ts${b.id}">Testi gönder</button>`;
+        const upd = () => { $("#tl" + b.id, el).textContent = `Cevaplanan: ${ans.filter((a) => a >= 0).length} / ${TEST.length}`; }; upd();
+        $$(".opt", box).forEach((x) => x.onclick = () => { const i = +x.dataset.q, j = +x.dataset.o; if (ans[i] >= 0 && ans[i] !== j) ch[i]++; ans[i] = j; $$(`.opt[data-q="${i}"]`, box).forEach((y) => y.classList.toggle("sel", +y.dataset.o === j)); upd(); });
+        $("#ts" + b.id, el).onclick = async () => {
+          const miss = ans.findIndex((a) => a < 0); if (miss >= 0) { toast(`${miss + 1}. soruyu cevaplamadın.`); $$(".opt", box)[miss * 4].scrollIntoView({ block: "center" }); return; }
+          try { await api("/api/test", { test: key, answers: ans, changes: ch, startedAt: t0 }); C.W.tests.push(key); confetti(); toast("Testini gönderdin. Teşekkürler!"); draw(); C.update(); }
+          catch (er) { toast(er.message); }
+        };
+      };
+    };
+    draw();
+    return done;
+  },
+};
+
+function field(f, v, locked) {
+  const id = "fld_" + f.k, dis = locked ? "disabled" : "";
+  if (f.type === "long") return `<label for="${id}">${esc(f.label)}</label><textarea id="${id}" data-k="${esc(f.k)}" ${dis}>${esc(v || "")}</textarea>`;
+  if (f.type === "choice") return `<label for="${id}">${esc(f.label)}</label><select id="${id}" data-k="${esc(f.k)}" ${dis}><option value="">Seç</option>${(f.options || []).map((o) => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  if (f.type === "image") return `<label for="${id}">${esc(f.label)}</label><input type="file" id="${id}" data-k="${esc(f.k)}" accept="image/png,image/jpeg,image/webp,application/pdf" ${dis}><div id="up_${esc(f.k)}">${v ? preview(v) : `<span class="small muted">Canva'dan indirdiğin PNG ya da PDF dosyasını seç.</span>`}</div>`;
+  if (f.type === "canva") return `<label for="${id}">${esc(f.label)}</label><input type="url" id="${id}" data-k="${esc(f.k)}" placeholder="https://www.canva.com/design/..." value="${esc(v || "")}" ${dis}>`;
+  return `<label for="${id}">${esc(f.label)}</label><input type="text" id="${id}" data-k="${esc(f.k)}" value="${esc(v || "")}" ${dis}>`;
+}
+const preview = (ref, mime) => (mime === "application/pdf" || /pdf/i.test(mime || "")) ? `<a href="/img/${esc(ref)}" target="_blank" rel="noopener">Yüklediğin PDF'i aç</a>` : `<img class="thumb" src="/img/${esc(ref)}" alt="Yüklediğin dosya">`;
+const statusBox = (s) => s.status === "draft" ? "" : `<div class="status ${s.status}">${{ submitted: "Teslim ettin. Öğretmenin bakacak.", approved: "Öğretmenin onayladı. Tebrikler!", returned: "Öğretmenin düzeltme istedi. Notunu oku, düzelt ve yeniden teslim et." }[s.status] || ""}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`;
+
+async function upload(file) {
+  let mime = file.type, data;
+  if (mime === "application/pdf") {
+    if (file.size > 1_000_000) throw new Error("PDF en fazla 1 MB olabilir. Canva'dan PNG olarak indir.");
+    data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.readAsDataURL(file); });
+  } else if (/^image\//.test(mime)) {
+    const img = await createImageBitmap(file);
+    const s = Math.min(1, 1400 / Math.max(img.width, img.height));
+    const cv = document.createElement("canvas"); cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+    const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    let q = 0.88; data = cv.toDataURL("image/jpeg", q).split(",")[1];
+    while (data.length > 1_300_000 && q > 0.4) { q -= 0.12; data = cv.toDataURL("image/jpeg", q).split(",")[1]; }
+    mime = "image/jpeg";
+  } else throw new Error("Sadece resim (PNG, JPG) ya da PDF yükleyebilirsin.");
+  return api("/api/upload", { mime, data, name: file.name });
+}
+
+/* ================================================================ oyun sayfası */
+async function renderGame(key) {
+  if (!H) H = await api("/api/home");
+  const g = GAMES.find((x) => x.key === key);
+  if (!g) { location.hash = "#oyunlar"; return; }
+  app.innerHTML = topbar() + `<main class="wrap"><section class="whead"><a href="#oyunlar" style="color:#cfc8f5">← Oyun Köşesi</a><h1>${esc(g.ad)}</h1></section><div class="card" id="gbox"></div>
+    ${key === "piksel" && H.prog.find((p) => p.week_id === 0)?.data?.games?.piksel?.pix ? `<div class="card" style="margin-top:16px"><h3>Son kaydettiğin piksel eserin</h3><div class="pixgrid" style="max-width:240px">${H.prog.find((p) => p.week_id === 0).data.games.piksel.pix.split("").map((c) => `<div style="background:${PIX_COLS[+c]}"></div>`).join("")}</div></div>` : ""}</main><footer></footer>`;
+  bindTop(); setAskCtx(["oyun", "teslim"]);
+  event("game_open", key);
+  GAME_FN[key]($("#gbox"), async (res) => { await saveGame(key, res); H = await api("/api/home"); });
+}
+
+/* ================================================================ Usta Asistan */
+let askTags = ["giris", "teslim"];
+function setAskCtx(tags) { askTags = tags; if (!$("#askPanel").classList.contains("hide")) listFaq(); }
+function listFaq() {
+  const q = $("#askQ").value.trim().toLocaleLowerCase("tr");
+  let items = FAQ.map((f, i) => ({ f, i }));
+  if (q) {
+    const w = q.split(/\s+/).filter((x) => x.length > 1);
+    items = items.map((o) => ({ ...o, s: w.filter((x) => (o.f[1] + " " + o.f[2]).toLocaleLowerCase("tr").includes(x)).length })).filter((o) => o.s).sort((a, b) => b.s - a.s);
+  } else items = items.filter((o) => askTags.includes(o.f[0]));
+  $("#askCtx").innerHTML = q ? `<b>${items.length} cevap bulundu</b>` : "<b>Bu sayfada sık sorulanlar</b>";
+  const list = items.length ? items : FAQ.map((f, i) => ({ f, i }));
+  $("#askList").innerHTML = list.slice(0, 14).map((o) => `<details class="faq" data-f="${o.i}"><summary>${esc(o.f[1])}</summary><div>${esc(o.f[2])}</div></details>`).join("") + (q && !items.length ? `<p class="small">Tam eşleşme bulamadım; aşağıdan öğretmenine sorabilirsin.</p>` : "");
+  $$("#askList details").forEach((d) => d.ontoggle = () => { if (d.open) event("assistant", FAQ[+d.dataset.f][1]); });
+}
+function closeAsk() { $("#askPanel").classList.add("hide"); $("#askBtn").setAttribute("aria-expanded", "false"); }
+$("#askBtn").onclick = () => { const hidden = $("#askPanel").classList.toggle("hide"); $("#askBtn").setAttribute("aria-expanded", String(!hidden)); if (!hidden) { listFaq(); $("#askQ").focus(); } };
+$("#askClose").onclick = closeAsk;
+$("#askQ").oninput = listFaq;
+$("#askSend").onclick = async () => {
+  try { await api("/api/question", { text: $("#askTeacher").value }); $("#askTeacher").value = ""; toast("Sorun öğretmenine gitti. Cevabı ana sayfada 'Sorularım'da görünecek."); }
+  catch (e) { toast(e.message); }
+};
+
+route();

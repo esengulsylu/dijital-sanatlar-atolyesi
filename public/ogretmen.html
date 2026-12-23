@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Öğretmen Paneli · Dijital Sanatlar Atölyesi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+body{background:#f4f1fb}
+.top{background:#1a1240}
+.tabsT{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+.tabsT button{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.tabsT button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f1edff;font-size:13px;position:sticky;top:0}
+tr.click{cursor:pointer}tr.click:hover{background:#faf8ff}
+.scroll{overflow-x:auto}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi div{background:#fff;border-radius:16px;padding:14px 16px}.kpi b{font-family:"Baloo 2";font-size:34px;display:block;line-height:1}
+.subc{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.subc dl{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:6px 12px;margin:10px 0}
+.subc dt{font-weight:800;color:var(--soft)}.subc dd{margin:0;white-space:pre-wrap}
+.subc img{max-height:260px;border-radius:10px;border:2px solid var(--line)}
+.modal{position:fixed;inset:0;background:rgba(10,5,40,.6);z-index:90;display:flex;justify-content:center;align-items:flex-start;padding:30px 12px;overflow:auto}
+.modal .card{width:min(1000px,100%)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:2px;vertical-align:middle;background:#e6e1f5}
+.dot.draft{background:#cfc8f5}.dot.submitted{background:#ffc83d}.dot.approved{background:#2fb36b}.dot.returned{background:#e8455b}
+.jsonbox{font-family:ui-monospace,monospace;font-size:13px;min-height:320px}
+@media(max-width:600px){.subc dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="app"><p style="text-align:center;padding:30vh 16px">Panel açılıyor…</p></div>
+<script type="module" src="/js/teacher.js"></script>
+</body>
+</html>
