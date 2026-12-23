@@ -1,5 +1,6 @@
 // Dijital Sanatlar Atölyesi — öğrenci uygulaması
-import { LESSONS, STEPS, CHAL, QUIZ, TEST, TEST_NAMES, FAQ, FACTS, ARTISTS, PLAN, HEDEFLER, GAMES, MOTIFS, motif } from "./content.js";
+import { LESSONS, STEPS, CHAL, QUIZ, TEST, TEST_NAMES, FAQ, FACTS, ARTISTS, PLAN, HEDEFLER, GAMES, MOTIFS, motif, MUZE } from "./content.js";
+import { ATOLYE, ATOLYE_FN } from "./atolye.js";
 import { GAME_FN, PIX_COLS } from "./games.js";
 import { garden, paint, BAND_STYLES, confetti } from "./art.js";
 
@@ -43,6 +44,7 @@ async function route() {
   try {
     if (h.startsWith("hafta-")) return await renderWeek(+h.slice(6));
     if (h.startsWith("oyun-")) return await renderGame(h.slice(5));
+    if (h.startsWith("atolye-")) return await renderAtolye(h.slice(7));
     return await renderHome();
   } catch (e) { app.innerHTML = `<div class="wrap" style="padding:20vh 16px;color:#fff"><h2>Bir sorun oldu</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Yeniden dene</button></div>`; }
 }
@@ -102,7 +104,7 @@ function topbar(home = false) {
   const lv = H ? levelOf(H.subs) : 0;
   return `<header class="top"><div class="wrap">
     <a class="logo" href="#ana">${LOGO}<span>Dijital Sanatlar Atölyesi</span></a>
-    ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#oyunlar">Oyunlar</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
+    ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#atolyeler">Atölyeler</a><a href="#oyunlar">Oyunlar</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
     <div class="me"><span>${esc(H?.me?.name || "")}</span><span class="lvl" title="Seviyen">${LEVELS[lv]}</span><button class="btn3" id="out">Çıkış</button></div>
   </div></header>`;
 }
@@ -121,6 +123,9 @@ function badges(prog) {
   if (g.afis && g.afis.correct >= 3) b.push("Afiş Dedektifi");
   if (g.piksel) b.push("Piksel Ressamı");
   if ((prog.find((p) => p.week_id === 0)?.data?.facts || 0) >= 5) b.push("Bilgi Kâşifi");
+  const at = prog.find((p) => p.week_id === 0)?.data?.atolye || {};
+  if (at.ebru) b.push("Ebruzen"); if (at.cini) b.push("Çinici"); if (at.kilim) b.push("Dokumacı"); if (at.tezhip) b.push("Müzehhip");
+  if (["ebru", "cini", "kilim", "tezhip"].every((k) => at[k])) b.push("Dört Sanatın Ustası");
   return b;
 }
 async function saveGame(key, result, weekId, blockId) {
@@ -131,6 +136,25 @@ async function saveGame(key, result, weekId, blockId) {
   event("game", JSON.stringify({ key, ...result, pix: undefined }), weekId || null);
   confetti();
 }
+
+// Atölye eserini kaydet: görseli yükle, öğretmene teslim et, ilerlemeye işle
+async function saveWork(canvas, meta, weekId, blockId) {
+  let q = 0.9, data = canvas.toDataURL("image/jpeg", q).split(",")[1];
+  while (data.length > 1_300_000 && q > 0.4) { q -= 0.12; data = canvas.toDataURL("image/jpeg", q).split(",")[1]; }
+  const up = await api("/api/upload", { mime: "image/jpeg", data, name: meta.atolye + ".jpg" });
+  const bid = "atolye-" + meta.atolye + "-" + Date.now().toString(36);
+  await api("/api/submission", { weekId: 0, blockId: bid, data: { eser: up.ref, ad: meta.ad, not: meta.not, atolye: ATOLYE.find((a) => a.key === meta.atolye)?.ad || meta.atolye }, submit: true });
+  const g0 = H?.prog.find((p) => p.week_id === 0); const at = { ...(g0?.data?.atolye || {}) }; at[meta.atolye] = (at[meta.atolye] || 0) + 1;
+  if (g0) g0.data.atolye = at; else H?.prog.push({ week_id: 0, data: { atolye: at } });
+  await api("/api/progress", { weekId: 0, data: { atolye: at } }).catch(() => {});
+  if (weekId) await api("/api/progress", { weekId, data: { ["atolye_" + blockId]: up.ref } }).catch(() => {});
+  event("atolye", meta.atolye, weekId || null);
+  confetti(); toast("Eserin kaydedildi ve öğretmenine gönderildi. Harika iş!");
+  return up.ref;
+}
+const myWorks = () => (H?.subs || []).filter((s) => /^atolye-/.test(s.block_id) && s.data?.eser);
+const workGrid = (list) => `<div class="works">${list.map((s) => `<figure class="work"><img src="/img/${esc(s.data.eser)}" alt="${esc(s.data.ad || "")}" loading="lazy"><figcaption><b>${esc(s.data.ad || "")}</b><span class="small muted">${esc(s.data.atolye || "")}</span>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</figcaption></figure>`).join("")}</div>`;
+const museumFig = (m) => `<figure class="mfig"><a href="${m.url}" target="_blank" rel="noopener"><img src="${m.src}" alt="${esc(m.t)}" loading="lazy" referrerpolicy="no-referrer"></a><figcaption><b>${esc(m.t)}</b><span>${esc(m.d)}</span><span class="cr">The Metropolitan Museum of Art, açık erişim (kamu malı)</span></figcaption></figure>`;
 
 /* ================================================================ ana sayfa */
 async function renderHome() {
@@ -160,12 +184,19 @@ async function renderHome() {
       <div class="in"><span class="small muted">${esc(w.date_label || "")}</span><strong>${esc(w.title)}</strong><span class="small">${esc(w.subtitle || "")}</span>
       <div class="bar" style="margin-top:auto"><i style="width:${p}%"></i></div><span class="small">${p >= 100 ? "Tamamlandı ✓" : p ? "%" + p + " tamam" : "Henüz başlamadın"}</span></div></a>`; }).join("")}</div></section>
 
-  ${H.subs.length ? `<section class="sec" id="teslimler"><h2>Teslimlerim</h2><p class="sub">Öğretmeninin notları burada görünür.</p><div class="sublist">${H.subs.map((s) => `<div class="sub-i"><div><b>${esc(s.title || "Hafta")}</b> · <span class="small muted">${esc(s.block_id)}</span></div>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`).join("")}</div></section>` : ""}
+  ${H.subs.some((s) => !/^atolye-/.test(s.block_id)) ? `<section class="sec" id="teslimler"><h2>Teslimlerim</h2><p class="sub">Öğretmeninin notları burada görünür.</p><div class="sublist">${H.subs.filter((s) => !/^atolye-/.test(s.block_id)).map((s) => `<div class="sub-i"><div><b>${esc(s.title || "Hafta")}</b> · <span class="small muted">${esc(s.block_id)}</span></div>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`).join("")}</div></section>` : ""}
+
+  <section class="sec" id="atolyeler"><h2>Sanat Atölyeleri</h2><p class="sub">Geleneksel sanatları bilgisayarda gerçekten yap: ebru teknesi, çini karosu, kilim tezgâhı, tezhip masası. Bitirdiğin eser öğretmenine gider.</p>
+    <div class="grid">${ATOLYE.map((a) => `<a class="atcard" href="#atolye-${a.key}" style="--c:${a.renk};text-decoration:none"><canvas data-atp="${a.key}" width="360" height="200" aria-hidden="true"></canvas><div class="in"><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="small" style="opacity:.8">${esc(a.ipucu)}</span><span class="go">Atölyeye gir →</span></div></a>`).join("")}</div>
+    ${myWorks().length ? `<h3 style="color:#fff;margin-top:26px">Eserlerim</h3>${workGrid(myWorks())}` : ""}</section>
 
   <section class="sec" id="oyunlar"><h2>Oyun Köşesi</h2><p class="sub">Yarış yok, puan tablosu yok. Oyna, keşfet, rozetini al!</p>
     <div class="grid">${GAMES.map((g) => `<a class="game" href="#oyun-${g.key}" style="--c:${g.renk};text-decoration:none"><strong>${esc(g.ad)}</strong><span>${esc(g.acik)}</span><span style="margin-top:auto;font-weight:800">Oyna →</span></a>`).join("")}</div></section>
 
   <section class="sec" id="galeri"><h2>Dijital Sanat Galerisi</h2><p class="sub">Dijital sanatla neler yapılıyor? Türkiye'den ve dünyadan örnekler. Görseller, bu atölyenin bilgisayarının o türü andıran kendi çizimleridir.</p>
+    <h3 style="color:#fff">Müzeden gerçek eserler</h3><p class="sub" style="margin-top:-6px">Atölyede öğrendiğin sanatların yüzlerce yıllık örnekleri. Bir resme tıklarsan müzenin sayfası açılır.</p>
+    <div class="museum">${["tabak", "pano", "ebrualbum", "tugra", "heybe", "kandil", "ebrukaro", "saz"].map((k) => museumFig(MUZE[k])).join("")}</div>
+    <h3 style="color:#fff;margin-top:26px">Dijital sanatçılar</h3>
     <div class="grid">${ARTISTS.map((a, i) => `<article class="artist"><canvas data-art="${a.art}" data-seed="${i + 3}" aria-hidden="true"></canvas><div class="in"><span class="pill" style="background:${a.renk}">${esc(a.alan)}</span><h3 style="margin-top:8px">${esc(a.ad)}</h3><p>${esc(a.metin)}</p><p><b>Eser:</b> ${esc(a.eser)}</p><div class="q">Düşün: ${esc(a.soru)}</div></div></article>`).join("")}</div></section>
 
   <section class="sec" id="ders"><h2>Dijital Sanatlar dersi</h2><p class="sub">Bu derste ne yapıyoruz, neden yapıyoruz?</p>
@@ -178,8 +209,9 @@ async function renderHome() {
   </main><footer>Dijital Sanatlar Atölyesi · ODTÜ Geliştirme Vakfı Okulları · Bu atölyede yaptığın her şey yalnızca öğretmenine görünür.</footer>`;
   bindTop();
   $$("canvas[data-art]").forEach((c) => paint(c, c.dataset.art, +c.dataset.seed));
+  $$("canvas[data-atp]").forEach((c) => atPreview(c, c.dataset.atp));
   const anchor = location.hash.slice(1);
-  if (["haftalar", "oyunlar", "galeri", "ders", "tebrik", "teslimler", "sorular"].includes(anchor)) $("#" + anchor)?.scrollIntoView();
+  if (["haftalar", "atolyeler", "oyunlar", "galeri", "ders", "tebrik", "teslimler", "sorular"].includes(anchor)) $("#" + anchor)?.scrollIntoView();
   setAskCtx(["giris", "teslim", "ders", "oyun"]);
   if (!H.me.tour_done) setTimeout(tour, 600);
   startFacts();
@@ -192,6 +224,7 @@ function tour() {
   const steps = [
     ["#nowCard", "Şimdi sırada", "Bu hafta yapman gereken her şey bu kartın arkasında. Tıkla ve başla."],
     ["#haftalar", "Haftalar", "Öğretmenin her hafta buraya yeni içerik ekler. Bitirdiklerin yeşil işaret alır."],
+    ["#atolyeler", "Sanat Atölyeleri", "Ebru, çini, kilim ve tezhibi burada gerçekten yapıyorsun. Eserin kaydedilir ve öğretmenine gider."],
     ["#oyunlar", "Oyun Köşesi", "Erken bitirdiğinde ya da mola verdiğinde oyun oyna, rozet topla."],
     ["#galeri", "Galeri", "Dijital sanatla neler yapıldığını burada keşfet."],
     ["#askBtn", "Usta Asistan", "Takıldığın her an bana bas. Sorunun cevabı büyük ihtimalle bende!"],
@@ -268,8 +301,12 @@ const BLOCK = {
     C.tags.add("ders"); C.tags.add("hak");
     const draw = () => {
       seen.add(i); C.saveP({ [k]: [...seen] }); C.update();
-      el.innerHTML = `<div class="card"><span class="pill">Ders ${i + 1} / ${L.length}</span><div class="lesson" style="margin-top:10px"><div><h3>${L[i].h}</h3>${L[i].p}</div><div>${L[i].v}</div></div>
+      const S = L[i], im = S.img || [];
+      const vis = im.length ? `<div class="lvis"><div class="lmain">${museumFig(im[0])}</div>${im.length > 1 ? `<div class="lthumbs">${im.map((m, j) => `<button data-im="${j}" class="${j ? "" : "on"}" aria-label="${esc(m.t)}"><img src="${m.src}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join("")}</div>` : ""}</div>` : S.v;
+      const vid = S.yt ? `<div class="lvid"><h4>Video: ${esc(S.yt.t)}</h4><div class="vbox"><iframe src="https://www.youtube-nocookie.com/embed/${S.yt.id}?rel=0" title="${esc(S.yt.t)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div><p class="small muted">${esc(S.yt.d)}</p></div>` : "";
+      el.innerHTML = `<div class="card"><span class="pill">Ders ${i + 1} / ${L.length}</span><div class="lesson" style="margin-top:10px"><div><h3>${S.h}</h3>${S.p}</div><div>${vis}</div></div>${vid}
       <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn2" data-d="-1" ${i ? "" : "disabled"}>← Önceki</button><div class="dots">${L.map((_, j) => `<i class="${j === i ? "on" : seen.has(j) ? "seen" : ""}"></i>`).join("")}</div><button class="btn" data-d="1">${i === L.length - 1 ? "Dersler bitti ✓" : "Sonraki →"}</button></div></div>`;
+      $$("[data-im]", el).forEach((x) => x.onclick = () => { $(".lmain", el).innerHTML = museumFig(im[+x.dataset.im]); $$("[data-im]", el).forEach((y) => y.classList.toggle("on", y === x)); });
       $$("[data-d]", el).forEach((x) => x.onclick = () => { const n = i + +x.dataset.d; if (n >= 0 && n < L.length) { i = n; draw(); el.scrollIntoView({ block: "start" }); } else if (n >= L.length) toast("Dersleri bitirdin! Aşağıdaki adımla devam et."); });
     };
     draw();
@@ -296,6 +333,20 @@ const BLOCK = {
     $("#go" + b.id, el).onclick = (e) => {
       e.target.remove();
       GAME_FN[b.key]($("#gm" + b.id, el), async (res) => { C.P[k] = res; await saveGame(b.key, res, C.id, b.id); C.update(); });
+    };
+    return done;
+  },
+
+  atolye(el, b, C) {
+    const a = ATOLYE.find((x) => x.key === b.key); if (!a) return;
+    const k = "atolye_" + b.id; C.tags.add("atolye");
+    const done = () => !!C.P[k];
+    el.innerHTML = `<div class="card atblk" style="border-top:10px solid ${a.renk}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><span class="pill" style="background:${a.renk};color:#fff">Sanat Atölyesi</span><h3 style="margin:8px 0 4px">${esc(a.ad)}</h3><p style="margin:0">${esc(a.kisa)}</p></div>${done() ? `<span class="pill ok">Bu atölyede eser yaptın ✓</span>` : ""}</div>
+      <button class="btn" id="ao${b.id}" style="margin-top:12px">Atölyeyi aç</button><div id="am${b.id}"></div></div>`;
+    $("#ao" + b.id, el).onclick = (e) => {
+      e.target.remove();
+      ATOLYE_FN[b.key]($("#am" + b.id, el), { save: async (cv, meta) => { const ref = await saveWork(cv, meta, C.id, b.id); C.P[k] = ref; C.update(); } });
+      event("atolye_open", b.key, C.id);
     };
     return done;
   },
@@ -401,6 +452,30 @@ async function renderGame(key) {
   bindTop(); setAskCtx(["oyun", "teslim"]);
   event("game_open", key);
   GAME_FN[key]($("#gbox"), async (res) => { await saveGame(key, res); H = await api("/api/home"); });
+}
+
+/* ================================================================ atölye sayfası */
+async function renderAtolye(key) {
+  H = await api("/api/home");
+  const a = ATOLYE.find((x) => x.key === key);
+  if (!a) { location.hash = "#atolyeler"; return; }
+  const mine = () => myWorks().filter((s) => s.data.atolye === a.ad);
+  app.innerHTML = topbar() + `<main class="wrap wide"><section class="whead" style="--c:${a.renk}"><a href="#atolyeler" style="color:#cfc8f5">← Atölyeler</a><h1>${esc(a.ad)}</h1><p style="color:#e3defc;font-size:18px;margin:0">${esc(a.kisa)}</p>
+    <div class="row" style="margin-top:10px">${ATOLYE.filter((x) => x.key !== key).map((x) => `<a class="btn3" href="#atolye-${x.key}" style="text-decoration:none">${esc(x.ad)}</a>`).join("")}</div></section>
+    <div class="card" id="abox"></div><div id="amine" class="sec"></div></main><footer>Eserlerin yalnızca öğretmenine görünür.</footer>`;
+  bindTop(); setAskCtx(["atolye", "oyun"]);
+  event("atolye_open", key);
+  const showMine = () => { const m = mine(); $("#amine").innerHTML = m.length ? `<h2>Bu atölyedeki eserlerim</h2>${workGrid(m)}` : ""; };
+  showMine();
+  ATOLYE_FN[key]($("#abox"), { save: async (cv, meta) => { await saveWork(cv, meta); H = await api("/api/home"); showMine(); } });
+}
+// Ana sayfa atölye kartı küçük resimleri
+function atPreview(c, k) {
+  const x = c.getContext("2d"), W = c.width, Hh = c.height; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  if (k === "ebru") { x.fillStyle = "#efe6cf"; x.fillRect(0, 0, W, Hh); const cs = ["#1d3f8f", "#c8302e", "#e5b42c", "#2f7d5b", "#f4ecd8"]; for (let i = 0; i < 60; i++) { const cx0 = r() * W, cy = r() * Hh, rad = 6 + r() * 26; x.fillStyle = cs[i % 5]; x.beginPath(); for (let t = 0; t <= 40; t++) { const a = t / 40 * 6.283, px = cx0 + Math.cos(a) * rad, py = cy + Math.sin(a) * rad; const ox = 22 * Math.sin(py / 18); t ? x.lineTo(px + ox, py) : x.moveTo(px + ox, py); } x.fill(); } }
+  else if (k === "cini") { x.fillStyle = "#fbf8f0"; x.fillRect(0, 0, W, Hh); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const X = i * 95 - 10, Y = j * 95 - 40; x.strokeStyle = "#1a1a1a"; x.lineWidth = 2; x.fillStyle = (i + j) % 2 ? "#1f4e9c" : "#1fa3a8"; x.beginPath(); x.ellipse(X + 47, Y + 47, 30, 14, (i + j) * 0.8, 0, 6.283); x.fill(); x.stroke(); x.fillStyle = "#c8302e"; x.beginPath(); x.arc(X + 47, Y + 47, 9, 0, 6.283); x.fill(); x.stroke(); } }
+  else if (k === "kilim") { const cs = ["#a8272b", "#23305e", "#d39b2a", "#efe4cc"]; const P = 12; for (let y = 0; y < Hh / P; y++) for (let i = 0; i < W / P; i++) { const d = Math.abs((i % 10) - 5) + Math.abs((y % 10) - 5); x.fillStyle = d < 2 ? cs[3] : d < 4 ? cs[1] : d === 4 ? cs[2] : cs[0]; x.fillRect(i * P, y * P, P, P); } }
+  else { x.fillStyle = "#1d2f6f"; x.fillRect(0, 0, W, Hh); const g = x.createLinearGradient(0, 0, W, Hh); g.addColorStop(0, "#8a6a12"); g.addColorStop(0.5, "#f3d77a"); g.addColorStop(1, "#9c7414"); x.fillStyle = g; x.strokeStyle = g; x.translate(W / 2, Hh / 2); for (let i = 0; i < 12; i++) { x.rotate(Math.PI / 6); x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-14, -30, -6, -70, 0, -86); x.bezierCurveTo(6, -70, 14, -30, 0, 0); x.fill(); } x.beginPath(); x.lineWidth = 3; x.arc(0, 0, 92, 0, 6.283); x.stroke(); x.setTransform(1, 0, 0, 1, 0, 0); }
 }
 
 /* ================================================================ Usta Asistan */

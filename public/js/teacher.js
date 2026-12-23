@@ -62,7 +62,7 @@ const VIEW = {
 
   /* ------------------------------------------------ teslimler */
   async teslim(v) {
-    v.innerHTML = `<div class="row"><select id="fw" style="width:auto"><option value="">Bütün haftalar</option>${O.weeks.map((w) => `<option value="${w.id}">${esc(w.title)}</option>`).join("")}</select><select id="fs" style="width:auto"><option value="submitted">Bakılacaklar</option><option value="">Hepsi</option><option value="approved">Onaylananlar</option><option value="returned">Düzeltme istenenler</option><option value="draft">Taslaklar</option></select></div><div id="list"></div>`;
+    v.innerHTML = `<div class="row"><select id="fw" style="width:auto"><option value="">Bütün haftalar</option><option value="atolye">Sanat Atölyesi eserleri</option>${O.weeks.map((w) => `<option value="${w.id}">${esc(w.title)}</option>`).join("")}</select><select id="fs" style="width:auto"><option value="submitted">Bakılacaklar</option><option value="">Hepsi</option><option value="approved">Onaylananlar</option><option value="returned">Düzeltme istenenler</option><option value="draft">Taslaklar</option></select></div><div id="list"></div>`;
     const load = async () => {
       const { subs } = await api(`/api/t/submissions?week=${$("#fw").value}&status=${$("#fs").value}`);
       $("#list").innerHTML = subs.length ? subs.map(subCard).join("") : `<p class="muted" style="margin-top:20px">Bu filtrede teslim yok.</p>`;
@@ -139,7 +139,7 @@ const VIEW = {
       } else if (b.dataset.x === "subs") {
         const keys = [...new Set(d.subs.flatMap((s) => Object.keys(s.data)))];
         H = ["Kod", "Sube", "Ad", "Hafta", "Gorev", "Durum", "Puan", "OgretmenNotu", "TeslimZamani", ...keys];
-        R = d.subs.map((s) => [...base(s.student_id), wk[s.week_id] || s.week_id, s.block_id, ST[s.status], s.score || "", s.feedback || "", fmt(s.submitted_at), ...keys.map((k) => { const x = s.data[k]; return typeof x === "string" && /^\d+\.[0-9a-f]{16}$/.test(x) ? location.origin + "/img/" + x : x ?? ""; })]);
+        R = d.subs.map((s) => [...base(s.student_id), wk[s.week_id] || (/^atolye-/.test(s.block_id) ? "Sanat Atölyesi" : s.week_id), s.block_id, ST[s.status], s.score || "", s.feedback || "", fmt(s.submitted_at), ...keys.map((k) => { const x = s.data[k]; return typeof x === "string" && /^\d+\.[0-9a-f]{16}$/.test(x) ? location.origin + "/img/" + x : x ?? ""; })]);
       } else if (b.dataset.x === "prog") {
         H = ["Kod", "Sube", "Ad", "Hafta", "TamamlanmaYuzdesi", "OkunanDersSayisi", "KontrolDenemeleri", "OyunSonuclari", "TamamlananAdim", "Ham"];
         R = d.prog.map((p) => { const dt = p.data; const les = Object.keys(dt).filter((k) => k.startsWith("les_")).reduce((a, k) => a + dt[k].length, 0); const quiz = Object.keys(dt).filter((k) => k.startsWith("quiz_")).map((k) => Object.values(dt[k]).map((q) => q.tries).join("")).join(" "); const games = JSON.stringify(Object.fromEntries(Object.entries(dt).filter(([k]) => k.startsWith("game_") || k === "games").map(([k, x]) => [k, k === "games" ? Object.fromEntries(Object.entries(x).map(([g, r]) => [g, { ...r, pix: undefined }])) : x]))); const steps = Object.keys(dt).filter((k) => k.startsWith("steps_")).reduce((a, k) => a + Object.values(dt[k]).filter(Boolean).length, 0); return [...base(p.student_id), p.week_id ? (wk[p.week_id] || p.week_id) : "Genel (oyun köşesi)", dt.pct ?? "", les, quiz, games, steps, JSON.stringify({ ...dt, games: undefined })]; });
@@ -158,6 +158,7 @@ const VIEW = {
 function fieldLabel(weekId, blockId, k) {
   const w = O.weeks.find((x) => x.id === weekId); const b = w?.blocks.find((x) => x.id === blockId);
   if (k === "_chal") return "Meydan okuma";
+  if (/^atolye-/.test(blockId)) return { eser: "Eser", ad: "Eserin adı", not: "Öğrencinin notu", atolye: "Atölye" }[k] || k;
   return b?.fields?.find((f) => f.k === k)?.label || k;
 }
 function subCard(s) {
@@ -180,7 +181,7 @@ async function student(id) {
   const d = await api("/api/t/student/" + id);
   const m = document.createElement("div"); m.className = "modal"; document.body.appendChild(m);
   const close = () => m.remove();
-  const names = { register: "Kayıt oldu", login: "Giriş yaptı", week_open: "Haftayı açtı", submit: "Teslim etti", upload: "Dosya yükledi", test: "Test çözdü", game: "Oyun bitirdi", game_open: "Oyun açtı", assistant: "Asistanda okudu" };
+  const names = { register: "Kayıt oldu", login: "Giriş yaptı", week_open: "Haftayı açtı", submit: "Teslim etti", upload: "Dosya yükledi", test: "Test çözdü", game: "Oyun bitirdi", game_open: "Oyun açtı", atolye: "Atölyede eser kaydetti", atolye_open: "Atölyeyi açtı", assistant: "Asistanda okudu" };
   m.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(d.student.cls)} · ${esc(d.student.name)}</h2><button class="btn2" id="x">Kapat</button></div>
   <p class="small muted">Kayıt: ${fmt(d.student.created_at)} · Son görülme: ${ago(d.student.last_seen)}</p>
   <div class="row"><input id="np" maxlength="5" inputmode="numeric" placeholder="Yeni PIN" style="width:140px"><button class="btn2" id="rp">PIN'i sıfırla</button><button class="btn2" id="del" style="color:#a3122e">Öğrenciyi sil</button></div>
@@ -206,6 +207,7 @@ const TEMPLATES = {
   quiz: () => ({ t: "quiz", key: "intro" }),
   lessons: () => ({ t: "lessons", key: "intro" }),
   game: () => ({ t: "game", key: "piksel" }),
+  atolye: () => ({ t: "atolye", key: "ebru" }),
   test: () => ({ t: "test", key: "son" }),
   brief: () => ({ t: "brief", level: "Çırak", text: "Müzenin isteği..." }),
 };
@@ -215,7 +217,7 @@ function editor(w) {
   <div class="about"><div><label>Başlık</label><input id="eT" value="${esc(w.title)}"><label>Alt başlık</label><input id="eS" value="${esc(w.subtitle || "")}"><label>Tarih etiketi</label><input id="eD" value="${esc(w.date_label || "")}" placeholder="Örnek: 9-13 Şubat"></div>
   <div><label>Renk</label><input id="eC" type="color" value="${esc(w.color || "#a98bff")}" style="height:48px"><label>Sıra</label><input id="eO" type="number" value="${w.ord || 0}"><label class="chk" style="margin-top:16px"><input type="checkbox" id="eP" ${w.published ? "checked" : ""}><span>Öğrencilere yayınla</span></label></div></div>
   <h4>İçerik blokları</h4><p class="small muted">Aşağıdaki düğmelerle blok ekle ya da metni doğrudan düzenle. Bloklar yukarıdan aşağı sırayla görünür. Görev (task) alan türleri: <code>text</code>, <code>long</code>, <code>choice</code> (options ile), <code>canva</code>, <code>image</code>. Hazır içerik anahtarları: dersler/kontrol <code>${Object.keys(LESSONS).join(", ")}</code>; oyunlar <code>${GAMES.map((g) => g.key).join(", ")}</code>; testler <code>on, son, gec</code>; Canva adımları <code>${Object.keys(STEPS).join(", ")}</code>.</p>
-  <div class="row">${Object.keys(TEMPLATES).map((k) => `<button class="btn2" data-add="${k}" style="min-height:38px;padding:4px 12px">+ ${{ text: "Metin", video: "Video", link: "Bağlantı", task: "Görev/teslim", quiz: "Kontrol soruları", lessons: "Dersler", game: "Oyun", test: "Test", brief: "Sipariş zarfı" }[k]}</button>`).join("")}<label class="btn2" style="min-height:38px;padding:8px 12px;margin:0;font-weight:800;cursor:pointer">+ Görsel yükle<input type="file" accept="image/*" id="eImg" hidden></label></div>
+  <div class="row">${Object.keys(TEMPLATES).map((k) => `<button class="btn2" data-add="${k}" style="min-height:38px;padding:4px 12px">+ ${{ text: "Metin", video: "Video", link: "Bağlantı", task: "Görev/teslim", quiz: "Kontrol soruları", lessons: "Dersler", game: "Oyun", atolye: "Sanat atölyesi (ebru/cini/kilim/tezhip)", test: "Test", brief: "Sipariş zarfı" }[k]}</button>`).join("")}<label class="btn2" style="min-height:38px;padding:8px 12px;margin:0;font-weight:800;cursor:pointer">+ Görsel yükle<input type="file" accept="image/*" id="eImg" hidden></label></div>
   <textarea id="eB" class="jsonbox" style="margin-top:10px">${esc(JSON.stringify(w.blocks, null, 2))}</textarea>
   <p class="err" id="eE"></p><div class="row"><button class="btn" id="eSave">Kaydet</button>${w.id ? `<button class="btn2" id="eDel" style="color:#a3122e">Haftayı sil</button>` : ""}<button class="btn2" id="eX">Vazgeç</button></div></div>`;
   ed.scrollIntoView({ behavior: "smooth" });

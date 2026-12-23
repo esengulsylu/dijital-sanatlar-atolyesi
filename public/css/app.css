@@ -150,3 +150,58 @@ label{font-weight:800;display:block;margin:12px 0 5px}
 .spot{position:relative;z-index:71;box-shadow:0 0 0 4px var(--gold),0 0 0 9999px rgba(8,5,25,.72)!important;border-radius:22px}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
 footer{color:#aaa3d6;text-align:center;padding:40px 16px 100px;font-size:14px}
+
+/* ---------- Sanat atölyeleri */
+.wrap.wide{max-width:1320px}
+.atcard{background:#fff;color:var(--ink);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 34px rgba(0,0,0,.3);border-bottom:8px solid var(--c);transition:transform .15s}
+.atcard:hover{transform:translateY(-4px) rotate(-.4deg)}
+.atcard canvas{width:100%;height:150px;display:block}
+.atcard .in{padding:14px 18px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.atcard strong{font-family:"Baloo 2";font-size:25px;color:var(--c)}
+.atcard .go{margin-top:auto;font-weight:800;color:var(--c)}
+.atl{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:start}
+.atl-side{display:flex;flex-direction:column;gap:6px}
+.atl-side h4{margin:10px 0 2px;font-size:15px;color:var(--c)}
+.atl-help{background:#f5f1ff;border-left:6px solid var(--c);border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.45}
+.atl-stage{position:sticky;top:76px}
+.atl-cv{width:100%;height:auto;border-radius:16px;box-shadow:0 14px 40px rgba(20,10,50,.35);background:#fff;cursor:pointer;display:block;transition:transform .5s,filter .5s}
+.atl-cv.lift{transform:perspective(900px) rotateX(18deg) scale(.96);filter:brightness(1.15) sepia(.15)}
+.atl-pal button{width:32px;height:32px}
+.atl-actions{display:flex;gap:8px;margin-top:10px}
+.atl-save{background:#fff8e6;border-radius:14px;padding:10px 12px;margin-top:10px}
+.atl-save .btn{flex:1}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:#eee9fb;border-radius:12px;padding:4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 8px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink);min-height:38px}
+.seg button.on{background:var(--c,#a98bff);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin:6px 0}
+.stamps button{border:2px solid #e4def7;background:#fff;border-radius:12px;padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:11.5px;font-weight:700;color:var(--ink)}
+.stamps button img,.stamps button svg{width:40px;height:40px}
+.stamps button.on{border-color:var(--c);background:#f3f0ff;box-shadow:0 0 0 2px var(--c) inset}
+.atl-side input[type=range]{width:100%}
+.atblk .atl{margin-top:14px}
+@media (max-width:900px){.atl{grid-template-columns:1fr}.atl-stage{position:static;order:-1}}
+/* eserlerim */
+.works{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.work{margin:0;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.25);color:var(--ink)}
+.work img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#eee}
+.work figcaption{padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+/* müze görselleri */
+.museum{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.mfig{margin:0;background:#fff;border-radius:16px;overflow:hidden;color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.mfig img{width:100%;height:220px;object-fit:contain;background:#f4f1ea;display:block}
+.mfig figcaption{padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:14px}
+.mfig figcaption span{color:#5b5676}
+.mfig .cr{font-size:11px;color:#8a85a3}
+.lvis .mfig{box-shadow:none;border:1px solid #ece7f8}
+.lvis .mfig img{height:300px}
+.lthumbs{display:flex;gap:6px;margin-top:6px}
+.lthumbs button{border:2px solid transparent;border-radius:10px;padding:0;background:#f4f1ea;cursor:pointer;width:64px;height:64px;overflow:hidden}
+.lthumbs button.on{border-color:var(--pink)}
+.lthumbs img{width:100%;height:100%;object-fit:cover}
+.lvid{margin-top:18px;border-top:2px dashed #e4def7;padding-top:12px}
+.lvid h4{margin:0 0 8px}
+.vbox{position:relative;aspect-ratio:16/9;max-width:820px}
+.vbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px}
+
+a.btn3{display:inline-block;padding:7px 14px;border-radius:12px;font-weight:700;font-size:15px}
+.atl-cv{max-height:82vh;width:auto;max-width:100%;margin:0 auto}

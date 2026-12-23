@@ -68,6 +68,24 @@ async function ensureSchema(env) {
     ).bind(i + 1, w.title, w.subtitle, w.color, w.date_label, JSON.stringify(w.blocks), w.published, t, t)));
     DEFAULT_WALL.forEach((w, i) => st.push(env.DB.prepare("INSERT INTO wall (ord, title, text, created_at) VALUES (?,?,?,?)").bind(i + 1, w.title, w.text, t)));
     st.push(env.DB.prepare("INSERT INTO settings (key, value) VALUES ('seeded','1')"));
+    st.push(env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('atolye_v1','1')"));
+    await env.DB.batch(st);
+  }
+  // Var olan haftalara sanat atölyelerini bir kez ekle (Görev 1: çini + kilim, Görev 2: ebru + tezhip)
+  const mig = await env.DB.prepare("SELECT value FROM settings WHERE key='atolye_v1'").first();
+  if (!mig) {
+    const rows = (await env.DB.prepare("SELECT id, blocks FROM weeks").all()).results;
+    const add = { g1: ["cini", "kilim"], g2: ["ebru", "tezhip"] };
+    const st = [];
+    for (const r of rows) {
+      const bl = parse(r.blocks, []);
+      const les = bl.find((b) => b.t === "lessons" && add[b.key]);
+      if (!les || bl.some((b) => b.t === "atolye")) continue;
+      const at = bl.findIndex((b) => b.t === "task"); const pos = at < 0 ? bl.length : at;
+      bl.splice(pos, 0, ...add[les.key].map((k, i) => ({ id: "a" + (i + 1), t: "atolye", key: k })));
+      st.push(env.DB.prepare("UPDATE weeks SET blocks=?, updated_at=? WHERE id=?").bind(JSON.stringify(bl), now(), r.id));
+    }
+    st.push(env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('atolye_v1','1')"));
     await env.DB.batch(st);
   }
   ready = true;
@@ -164,7 +182,8 @@ async function studentApi(req, env, url) {
     if (!me) return err("Öğrenci bulunamadı.", 401);
     const weeks = (await env.DB.prepare("SELECT id, ord, title, subtitle, color, date_label, blocks FROM weeks WHERE published=1 ORDER BY ord, id").all()).results
       .map((w) => { const bl = parse(w.blocks, []); return { ...w, blocks: undefined, tasks: bl.filter((b) => b.t === "task").length, tests: bl.filter((b) => b.t === "test").map((b) => b.key) }; });
-    const subs = (await env.DB.prepare("SELECT s.week_id, s.block_id, s.status, s.feedback, s.updated_at, w.title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.updated_at DESC").bind(sid).all()).results;
+    const subs = (await env.DB.prepare("SELECT s.week_id, s.block_id, s.status, s.feedback, s.updated_at, CASE WHEN s.block_id LIKE 'atolye-%' THEN s.data END data, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' END) title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.updated_at DESC").bind(sid).all()).results
+      .map((r) => r.data ? { ...r, data: parse(r.data, {}) } : r);
     const tests = (await env.DB.prepare("SELECT test FROM tests WHERE student_id=?").bind(sid).all()).results.map((t) => t.test);
     const prog = (await env.DB.prepare("SELECT week_id, data FROM progress WHERE student_id=?").bind(sid).all()).results.map((r) => ({ week_id: r.week_id, data: parse(r.data, {}) }));
     const wall = (await env.DB.prepare("SELECT id, title, text, asset FROM wall ORDER BY ord, id").all()).results;
@@ -296,9 +315,10 @@ async function teacherApi(req, env, url) {
   }
   if (p === "/api/t/submissions") {
     const wk = +url.searchParams.get("week") || 0, st = url.searchParams.get("status") || "";
-    let sql = "SELECT s.*, st.name, st.cls, st.nick, w.title week_title FROM submissions s JOIN students st ON st.id=s.student_id LEFT JOIN weeks w ON w.id=s.week_id WHERE 1=1";
+    let sql = "SELECT s.*, st.name, st.cls, st.nick, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' END) week_title FROM submissions s JOIN students st ON st.id=s.student_id LEFT JOIN weeks w ON w.id=s.week_id WHERE 1=1";
     const a = [];
-    if (wk) { sql += " AND s.week_id=?"; a.push(wk); }
+    if (url.searchParams.get("week") === "atolye") sql += " AND s.block_id LIKE 'atolye-%'";
+    else if (wk) { sql += " AND s.week_id=?"; a.push(wk); }
     if (st) { sql += " AND s.status=?"; a.push(st); }
     sql += " ORDER BY s.updated_at DESC LIMIT 400";
     const rows = await all(sql, ...a);
@@ -315,7 +335,7 @@ async function teacherApi(req, env, url) {
     const st = await env.DB.prepare("SELECT id, cls, name, nick, created_at, last_seen FROM students WHERE id=?").bind(id).first();
     if (!st) return err("Öğrenci bulunamadı.", 404);
     const prog = (await all("SELECT p.week_id, p.data, w.title FROM progress p LEFT JOIN weeks w ON w.id=p.week_id WHERE p.student_id=?", id)).map((r) => ({ ...r, data: parse(r.data, {}) }));
-    const subs = (await all("SELECT s.*, w.title week_title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.week_id", id)).map((r) => ({ ...r, data: parse(r.data, {}) }));
+    const subs = (await all("SELECT s.*, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' END) week_title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.week_id, s.updated_at", id)).map((r) => ({ ...r, data: parse(r.data, {}) }));
     const tests = await all("SELECT * FROM tests WHERE student_id=?", id);
     const events = await all("SELECT e.*, w.title week_title FROM events e LEFT JOIN weeks w ON w.id=e.week_id WHERE e.student_id=? ORDER BY e.id DESC LIMIT 400", id);
     const questions = await all("SELECT * FROM questions WHERE student_id=? ORDER BY id DESC", id);
