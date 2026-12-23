@@ -12,7 +12,7 @@ run_worker_first = ["/api/*", "/img/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "dijital-sanatlar-atolyesi"
-database_id = "BURAYA-D1-DATABASE-ID"
+database_id = "de1ee287-d2ab-4115-ba18-3bd7df5c141e"
 
 [[rules]]
 type = "Text"
