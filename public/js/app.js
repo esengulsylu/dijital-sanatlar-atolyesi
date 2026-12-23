@@ -67,8 +67,6 @@ async function renderLogin() {
       <div id="tabUp" class="hide">
         <label for="rCls">Şuben</label><select id="rCls"><option value="">Seç</option></select>
         <label for="rName">Adın ve soyadın</label><input id="rName" autocomplete="off" placeholder="Örnek: Ayşe Yılmaz">
-        <label for="rNick">Atölye takma adın</label><input id="rNick" autocomplete="off" maxlength="24" placeholder="Örnek: Mavi Lale">
-        <p class="small muted" style="margin:4px 0 0">Takma adın arkadaşlarına görünür; gerçek adını sadece öğretmenin görür.</p>
         <label for="rPin">Kendine 4 rakamlı bir PIN seç</label><input id="rPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
         <label for="rPin2">PIN'i tekrar yaz</label><input id="rPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
         <p class="small muted">PIN'ini unutma! Unutursan öğretmenin sıfırlar.</p>
@@ -93,7 +91,7 @@ async function renderLogin() {
   $("#rGo").onclick = async () => {
     $("#rErr").textContent = "";
     if ($("#rPin").value !== $("#rPin2").value) { $("#rErr").textContent = "İki PIN aynı değil."; return; }
-    try { const r = await api("/api/register", { cls: $("#rCls").value, name: $("#rName").value, nick: $("#rNick").value, pin: $("#rPin").value }); TOKEN = r.token; store.set("dsa-token", TOKEN); go("#ana"); }
+    try { const r = await api("/api/register", { cls: $("#rCls").value, name: $("#rName").value, pin: $("#rPin").value }); TOKEN = r.token; store.set("dsa-token", TOKEN); go("#ana"); }
     catch (e) { $("#rErr").textContent = e.message; }
   };
 }
@@ -105,7 +103,7 @@ function topbar(home = false) {
   return `<header class="top"><div class="wrap">
     <a class="logo" href="#ana">${LOGO}<span>Dijital Sanatlar Atölyesi</span></a>
     ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#oyunlar">Oyunlar</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
-    <div class="me"><span>${esc(H?.me?.nick || "")}</span><span class="lvl" title="Seviyen">${LEVELS[lv]}</span><button class="btn3" id="out">Çıkış</button></div>
+    <div class="me"><span>${esc(H?.me?.name || "")}</span><span class="lvl" title="Seviyen">${LEVELS[lv]}</span><button class="btn3" id="out">Çıkış</button></div>
   </div></header>`;
 }
 function bindTop() {
@@ -144,7 +142,7 @@ async function renderHome() {
   const lv = levelOf(H.subs);
   app.innerHTML = topbar(true) + `<main class="wrap">
   <section class="hello">
-    <div><h1>Merhaba ${esc(H.me.nick)}!</h1>
+    <div><h1>Merhaba ${esc(String(H.me.name).split(" ")[0])}!</h1>
       <p>Bugün yeni bir şey üretmeye hazır mısın? Seviyen: <b style="color:var(--gold)">${LEVELS[lv]}</b>. ${lv < 4 ? "Görevleri teslim ettikçe yükseleceksin." : "Atölyenin imzalı ustasısın!"}</p>
       <div>${bd.length ? bd.map((b) => `<span class="badge">★ ${esc(b)}</span>`).join("") : `<span class="small" style="color:#cfc8f5">Oyun Köşesi'nde oynadıkça rozet toplayacaksın.</span>`}</div>
     </div>

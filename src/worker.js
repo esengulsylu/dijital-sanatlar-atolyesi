@@ -120,17 +120,16 @@ async function studentApi(req, env, url) {
   }
   if (p === "/api/register" && m === "POST") {
     const b = await body(req);
-    const cls = String(b.cls || ""), pin = String(b.pin || ""), name = titleCase(b.name), nick = clip(String(b.nick || "").trim(), 24);
+    const cls = String(b.cls || ""), pin = String(b.pin || ""), name = titleCase(b.name);
     if (!CLASSES.includes(cls)) return err("Şubeni seç.");
     if (name.length < 3 || name.length > 40 || !/^[\p{L} .'-]+$/u.test(name) || name.split(" ").length < 2) return err("Adını ve soyadını birlikte yaz (sadece harf).");
-    if (!nick) return err("Bir atölye takma adı yaz.");
     if (!/^\d{4}$/.test(pin)) return err("PIN 4 rakamdan oluşmalı.");
     if (/^(\d)\1{3}$/.test(pin) || pin === "1234" || pin === "4321") return err("Bu PIN çok kolay tahmin edilir. Başka bir PIN seç.");
     const exists = await env.DB.prepare("SELECT id FROM students WHERE cls=? AND name=?").bind(cls, name).first();
     if (exists) return err("Bu isimle zaten kayıt var. 'Giriş yap' sekmesini kullan; PIN'ini unuttuysan öğretmenine söyle.");
     const salt = randomHex(8);
     const r = await env.DB.prepare("INSERT INTO students (cls, name, nick, pin_hash, salt, created_at, last_seen) VALUES (?,?,?,?,?,?,?)")
-      .bind(cls, name, nick, await sha256(salt + pin), salt, now(), now()).run();
+      .bind(cls, name, null, await sha256(salt + pin), salt, now(), now()).run();
     const sid = r.meta.last_row_id;
     await logEvent(env, sid, "register", `${cls} ${name}`);
     return json({ token: await newSession(env, "student", sid) });

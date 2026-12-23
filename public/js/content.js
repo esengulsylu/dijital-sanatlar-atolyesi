@@ -86,7 +86,7 @@ export const STEPS = {
     { t: "Yeni tasarım aç", d: "Tasarım oluştur → Özel boyut: 1240 x 1754 piksel (A4 dikey).", f: "boyut" },
     { t: "Ebru taşlarını yerleştir", d: "Öğeler → Şekiller → Daire. Farklı renk ve boyutta en az 6 daireyi üst üste ve iç içe yerleştir. Bütün sayfayı kaplasınlar.", f: "sekil" },
     { t: "Bizle çek", d: "Sol menüde Çiz uygulamasını aç (görünmüyorsa Uygulamalar'da 'Çiz' ara). Kalemi seç, dairelerin üzerinden bir uçtan öbür uca dalgalı çizgiler çek. Farklı renklerle tekrarla.", f: "ciz" },
-    { t: "Başlık alanını aç", d: "Sayfanın üst ortasına açık renkli bir dikdörtgen koy. İçine atlasının adını yaz: örnek 'Motifin Dili – Mavi Lale Atlası'.", f: "yazi" },
+    { t: "Başlık alanını aç", d: "Sayfanın üst ortasına açık renkli bir dikdörtgen koy. İçine atlasının adını yaz: örnek 'Motifin Dili – Ayşe'nin Atlası'.", f: "yazi" },
     { t: "Tezhip çerçevesini çiz", d: "Başlığın etrafına içi boş bir dikdörtgen çerçeve koy. Kenar rengini altın yap: renk kutusuna #C9A227 yaz.", f: "altin" },
     { t: "Köşe süsünü çiz", d: "Daire ve elipslerle küçük bir çiçek ya da kıvrım çiz, grupla (Ctrl + G), sol üst köşeye koy.", f: "grup" },
     { t: "Dört köşeye tekrarla", d: "Köşe süsünü Ctrl + D ile üç kez kopyala, Çevir ile ayna görüntülerini alıp diğer köşelere yerleştir. Dört köşe aynı mı? Kontrol et.", f: "cevir" },
@@ -110,7 +110,7 @@ export const STEPS = {
     { t: "Atlas ve karo sayfaları", d: "Görev 1'deki karonu ve Motif Atlası sayfanı ekle.", f: "kopya" },
     { t: "Afiş sayfası", d: "Görev 3'teki afişini ekle.", f: "kopya" },
     { t: "Sanatçı notu sayfası", d: "Aşağıda yazacağın sanatçı notunu son sayfaya da yaz (buradan kopyalayıp yapıştırabilirsin).", f: "yazi" },
-    { t: "Ustalık imzanı at", d: "Çiz aracıyla kapağın sağ alt köşesine atölye takma adını kendi el yazınla imzala.", f: "ciz" },
+    { t: "Ustalık imzanı at", d: "Çiz aracıyla kapağın sağ alt köşesine adını kendi el yazınla imzala.", f: "ciz" },
     { t: "PNG ya da PDF olarak indir", d: "Paylaş → İndir. Kapağın PNG'sini aşağıya yükle; Canva bağlantını da yapıştır.", f: "indir" },
   ],
 };
