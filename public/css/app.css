@@ -205,3 +205,59 @@ footer{color:#aaa3d6;text-align:center;padding:40px 16px 100px;font-size:14px}
 
 a.btn3{display:inline-block;padding:7px 14px;border-radius:12px;font-weight:700;font-size:15px}
 .atl-cv{max-height:82vh;width:auto;max-width:100%;margin:0 auto}
+
+/* ---------- Ders sahneleri */
+.lesson.wide{grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr)}
+.lcard .ltext h3{font-size:24px}
+.scene canvas{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 10px 30px rgba(20,10,50,.25);touch-action:none}
+.scene-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.scene-ctl .btn,.scene-ctl .btn2{min-height:40px;padding:6px 14px}
+.scene-ctl input[type=text]{flex:1;min-width:160px}
+.scene-lab{display:flex;gap:8px;align-items:center;font-weight:700;margin:0}
+.scene-info{flex:1;min-width:200px;background:#f5f1ff;border-radius:12px;padding:8px 12px;font-size:14.5px}
+.scene-hint{margin:8px 0 0;font-size:14px;color:#5b5676;background:#fff8e6;border-radius:10px;padding:6px 10px}
+.scene-hint::before{content:"👆 "}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rule{background:var(--c);border-radius:20px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:#1b1536;box-shadow:0 10px 24px rgba(0,0,0,.15);animation:pop .6s both}
+.rule .ric{font-size:48px;animation:bob 2.4s ease-in-out infinite}
+.rule b{font-size:18px}
+@keyframes pop{from{transform:scale(.5) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes bob{50%{transform:translateY(-6px) rotate(4deg)}}
+.slg{background:#1b1536;border-radius:18px;padding:16px;color:#fff}
+.slg input{width:100%;margin:6px 0}
+.slg-meter{height:12px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
+.slg-meter i{display:block;height:100%;transition:width .25s,background .25s;border-radius:99px}
+.slg-poster{margin:10px auto 0;width:220px;aspect-ratio:3/4;background:linear-gradient(160deg,#3b6fd8,#13b5a8);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.slg-poster span{font-family:"Baloo 2";font-weight:800;line-height:1;color:#fff;word-break:break-word}
+/* slayt içi kontrol */
+.lchk{margin-top:16px;border:3px dashed #ffc83d;border-radius:18px;padding:12px 16px;background:#fffdf4;transition:border-color .3s,background .3s}
+.lchk.ok{border-style:solid;border-color:#2fb36b;background:#f2fdf6}
+.lchk .lq{font-weight:800;font-size:18px;margin:8px 0}
+.lopts{display:flex;flex-direction:column;gap:6px}
+.lopts .opt{margin:0}
+.lopts .opt.bad{background:#ffe3e8;border-color:#e8455b;opacity:.75;animation:shk .35s}
+.lfb{margin:8px 0 0;font-weight:700;color:#11703a}
+.lchk:not(.ok) .lfb{color:#a3122e}
+.lchk.shake{animation:shk .4s}
+@keyframes shk{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+/* ders yol haritası */
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.goal{background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid var(--c);box-shadow:0 10px 26px rgba(0,0,0,.25);animation:pop .6s both;font-weight:700;color:var(--ink)}
+.goal .gic{font-size:38px;width:62px;height:62px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 25%,#fff)}
+.goal:hover .gic{animation:bob 1s ease-in-out infinite}
+.goal-note{color:#e3defc;text-align:center;font-size:17px;margin:16px 0 4px}
+.road{margin-top:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:16px 18px}
+.road h3{color:#fff;margin:0 0 10px}
+.stations{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 12px;position:relative}
+.station{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;color:#e3defc;font-weight:600;font-size:14.5px;animation:pop .5s both;animation-delay:calc(var(--i) * .06s)}
+.station::after{content:"";position:absolute;top:30px;left:calc(50% + 34px);width:calc(100% - 56px);border-top:4px dotted rgba(255,255,255,.25)}
+.station:last-child::after{display:none}
+.station .dot{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:#2a1f5c;border:3px solid rgba(255,255,255,.25)}
+.station.done .dot{background:#2fb36b;border-color:#7cf29c;color:#fff;font-weight:900}
+.station.now .dot{background:var(--gold);border-color:#fff;box-shadow:0 0 0 0 rgba(255,200,61,.7);animation:pulse 1.6s infinite}
+.station.now .stx{color:#fff;font-weight:800}
+.station.later .dot{opacity:.8}
+.here{background:var(--pink);color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800}
+@keyframes pulse{70%{box-shadow:0 0 0 18px rgba(255,200,61,0)}100%{box-shadow:0 0 0 0 rgba(255,200,61,0)}}
+@media(max-width:760px){.lesson.wide{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:1fr 1fr}}
+.stations{overflow:hidden;padding:4px 2px 8px}

@@ -95,6 +95,38 @@ export const LESSONS = {
   ],
 };
 
+/* ------------------------------------------------------------ Ders sahneleri (animasyon) ve slayt soruları (biçimlendirici) */
+// art: lessonart.js içindeki sahne · check: [soru, seçenekler, doğru sıra, doğruysa açıklama, yanlışsa ipucu]
+const SET = (k, i, o) => Object.assign(LESSONS[k][i], o);
+SET("intro", 0, { art: "dijital", check: ["Dijital sanatta en önemli araç hangisidir?", ["Bilgisayarın kendisi", "Sanatçının hayal gücü", "En pahalı tablet"], 1, "Bilgisayar sadece bir araç; ne yapacağına sanatçı karar verir.", "Derste 'Bilgisayar kendi başına sanat yapmaz' diye bir cümle vardı."] });
+SET("intro", 1, { art: "turler", check: ["Küçük kareleri tek tek boyayarak yapılan dijital sanat türü hangisidir?", ["Animasyon", "Piksel sanatı", "Dijital fotoğraf"], 1, "Piksel = ekrandaki en küçük kare.", "Yukarıdaki kalp hangi kutudaydı? Kutulara tıklayıp açıklamaları oku."] });
+SET("intro", 2, { art: "plotter", check: ["Üretken (algoritmik) sanatta sanatçı ne yapar?", ["Kuralı yazar, bilgisayar çizer", "Her çizgiyi tek tek elle çizer", "Sadece fotoğraf çeker"], 0, "Sen de kaydırıcıyla kuralı değiştirdin ve makine çizdi!", "Çizim makinesinde kaydırıcıyı oynattığında ne oldu? Kim çizdi?"] });
+SET("intro", 3, { art: "veri", check: ["Refik Anadol eserlerinde boya yerine çoğunlukla neyi kullanır?", ["Veri ve yapay zekâyı", "Yağlı boyayı", "Kili"], 0, "Senin yazdığın harfler de veriydi ve renklere dönüştü.", "Yukarıdaki sahnede renkleri ne oluşturuyordu?"] });
+SET("intro", 4, { art: "kurallar", check: ["Elif internette çok beğendiği bir çizimi afişine koymak istiyor. Ne yapmalı?", ["Rengini değiştirip kendi çizimi gibi kullanmalı", "Kullanım iznini kontrol edip kaynağını yazmalı ya da kendisi çizmeli", "Kimse fark etmez, olduğu gibi kullanmalı"], 1, "Kaynağını söylemek ve emeğe saygı, dijital sanatçının kurallarıdır.", "Rengini değiştirmek resmi senin yapar mı? Kuralları tekrar oku."] });
+SET("g1", 0, { art: "desen", check: ["Bir motifi tekrar ederek oluşturduğumuz bütüne ne denir?", ["Motif", "Desen", "Karo"], 1, "Tek parça motif, tekrarlanınca desen.", "Düğmeye bastığında ekranda hangi kelime yazdı?"] });
+SET("g1", 1, { check: ["Kilimleri çoğunlukla kimler dokumuştur ve motiflerle ne anlatmışlardır?", ["Kadınlar; dileklerini ve duygularını", "Askerler; savaşları", "Tüccarlar; fiyatları"], 0, "Bu yüzden kilim, okumayı bilene bir mektup gibidir.", "Metinde 'okumayı bilene bir mektup' diye geçen cümleyi bul."] });
+const KMAP = { elibelinde: "elibelinde", kocboynuzu: "kocboynuzu", goz: "goz", hayat: "hayatagaci", suyolu: "suyolu" };
+MOTIFS.slice(0, 5).forEach((m, i) => {
+  const others = MOTIFS.filter((x) => x !== m).slice(0, 5);
+  const wrong = [others[(i + 1) % others.length], others[(i + 3) % others.length]];
+  const pos = i % 3, opts = wrong.map((x) => x.anl); opts.splice(pos, 0, m.anl);
+  SET("g1", 2 + i, { art: "dokuma", artOpt: { key: KMAP[m.k] }, check: [m.ad + " motifi neyi anlatır?", opts, pos, "Doğru! " + m.acik, "Motifin anlamı metindeki sarı kutuda yazıyor."] });
+});
+SET("g1", 7, { check: ["Çini motiflerinin çevresine çekilen ince siyah çizgiye ne denir?", ["Tahrir", "Sır", "Silkme"], 0, "Tahrir, motife netlik kazandırır.", "Tabağın açıklamasını tekrar oku: 'Bu çizgiye ... denir.'"] });
+SET("g1", 8, { art: "ayna", img: undefined, check: ["Bir karo simetrik çizilirse, karolar yan yana konduğunda ne olur?", ["Desen kesintisiz devam eder", "Renkler kaybolur", "Karolar birbirine benzemez"], 0, "Sağdaki 4 karoda bunu kendin gördün!", "Ayna sahnesinde sağdaki 4 küçük karoya bak."] });
+SET("g1", 9, { check: ["Çinide desen kâğıttan karoya nasıl geçirilir?", ["Kâğıt iğneyle delinir, kömür tozuyla geçirilir (silkme)", "Fotoğrafı çekilip yapıştırılır", "Karo boyaya batırılır"], 0, "Silkme yöntemi sayesinde aynı desen defalarca kullanılabilir.", "Listedeki 2. adımı oku."] });
+SET("g2", 0, { check: ["Ebruda boyalar neyin üzerinde desen oluşturur?", ["Yoğunlaştırılmış suyun", "Camın", "Tahtanın"], 0, "Suya kitre gibi maddeler katılır; boyalar batmaz, yüzer.", "Ebru 'su üzerinde yapılan bir resim sanatıdır'."] });
+SET("g2", 1, { art: "araclar", check: ["Boyaları çekip şekil vermek için kullanılan sivri araca ne denir?", ["Biz", "Tekne", "Kitre"], 0, "Bizle çekilen ebruya gelgit ebru denir.", "Sahnede 'Biz' düğmesine bas ve ne yaptığını izle."] });
+SET("g2", 2, { check: ["Tezhip sanatçısına ne denir?", ["Hattat", "Müzehhip", "Ebruzen"], 1, "Hattat güzel yazı yazar, müzehhip altınla süsler.", "Metinde kalın yazılmış kelimeye bak."] });
+SET("g2", 3, { art: "rumi", img: undefined, check: ["Çiçeklerden esinlenen tezhip süslemesine ne denir?", ["Rumi", "Hatayi", "Tuğra"], 1, "Rumi kıvrık ve sivri uçlu, hatayi çiçeksidir.", "Sahnedeki iki süslemeden hangisi çiçeğe benziyordu?"] });
+SET("g2", 4, { art: "mesk", img: undefined, check: ["Çırağın ustanın yaptığını tekrar tekrar yaparak öğrenmesine ne denir?", ["Meşk", "Tahrir", "Silkme"], 0, "Senin Çırak → Kalfa → Usta yolculuğun da meşk geleneğinden geliyor.", "Sahnenin altındaki açıklamayı oku."] });
+SET("g3", 0, { art: "haklar", check: ["Temiz su ve besin, hangi hakla ilgilidir?", ["Sağlıklı yaşam hakkı", "Oyun hakkı", "Fikrini söyleme hakkı"], 0, "Sağlıklı büyümek için temiz su ve besin gerekir.", "Sahnedeki 'Sağlık' yazılı çocuğa dokun."] });
+SET("g3", 1, { art: "goz", check: ["Bir afişe bakan göz önce nereye gider?", ["En büyük ve en kontrastlı yazıya", "En küçük yazıya", "Afişin köşesine"], 0, "Bu yüzden slogan afişin en büyük yazısı olmalı.", "İyi afişte pembe nokta önce nereye gitti?"] });
+SET("g3", 2, { art: "slogan", check: ["Hangisi iyi bir slogandır?", ["Her çocuk okulda!", "Bütün çocukların okula gidebilmesi ve orada öğrenebilmesi gerçekten çok önemli bir konudur.", "Okul binası"], 0, "Kısa, net, tek fikir ve akılda kalıcı.", "Slogan ölçerinde kaç kelimeye kadar yeşil oluyordu?"] });
+SET("g3", 3, { art: "karakter", check: ["Karakterin yüz ifadesi afişte neyi değiştirir?", ["Mesajın duygusunu", "Afişin boyutunu", "Hiçbir şeyi"], 0, "Mutlu yüz 'kavuştum', düşünceli yüz 'nerede?' der.", "Sahnede ifadeleri değiştirince alttaki cümle nasıl değişti?"] });
+SET("g3", 4, { art: "hakmotif", check: ["Korunma hakkını anlatmak için hangi motif en uygundur?", ["Nazarlık (göz)", "Su yolu", "Bereket"], 0, "Nazarlık, kötülükten korunma isteğini anlatır.", "Sahnede 'Korunma' düğmesine bas."] });
+SET("g3", 5, { art: "telif", check: ["Afişinin tamamen senin olması için en iyi yol hangisi?", ["Her şeyi kendin çizmek", "İnternetten resim almak", "Arkadaşının çizimini kopyalamak"], 0, "Kendi çizimin basit olsa da tamamen senindir.", "Sahnede yeşil tik hangi resimdeydi?"] });
+
 /* ------------------------------------------------------------ Canva adımları */
 export const STEPS = {
   g1: [

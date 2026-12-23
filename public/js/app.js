@@ -1,6 +1,9 @@
 // Dijital Sanatlar Atölyesi — öğrenci uygulaması
 import { LESSONS, STEPS, CHAL, QUIZ, TEST, TEST_NAMES, FAQ, FACTS, ARTISTS, PLAN, HEDEFLER, GAMES, MOTIFS, motif, MUZE } from "./content.js";
 import { ATOLYE, ATOLYE_FN } from "./atolye.js";
+import { ART } from "./lessonart.js";
+let curStop = null;
+const stopScene = () => { if (curStop) { try { curStop(); } catch {} curStop = null; } };
 import { GAME_FN, PIX_COLS } from "./games.js";
 import { garden, paint, BAND_STYLES, confetti } from "./art.js";
 
@@ -38,7 +41,7 @@ let stopBg = garden($("#bg"));
 
 /* ================================================================ yönlendirme */
 async function route() {
-  closeAsk();
+  closeAsk(); stopScene();
   const h = location.hash.slice(1);
   if (!TOKEN) return renderLogin();
   try {
@@ -199,11 +202,11 @@ async function renderHome() {
     <h3 style="color:#fff;margin-top:26px">Dijital sanatçılar</h3>
     <div class="grid">${ARTISTS.map((a, i) => `<article class="artist"><canvas data-art="${a.art}" data-seed="${i + 3}" aria-hidden="true"></canvas><div class="in"><span class="pill" style="background:${a.renk}">${esc(a.alan)}</span><h3 style="margin-top:8px">${esc(a.ad)}</h3><p>${esc(a.metin)}</p><p><b>Eser:</b> ${esc(a.eser)}</p><div class="q">Düşün: ${esc(a.soru)}</div></div></article>`).join("")}</div></section>
 
-  <section class="sec" id="ders"><h2>Dijital Sanatlar dersi</h2><p class="sub">Bu derste ne yapıyoruz, neden yapıyoruz?</p>
-    <div class="about">
-      <div class="card"><h3>Bu dersin amacı</h3><p>Dijital Sanatlar, sanatı bilgisayarla buluşturan bir seçmeli derstir. Sanat tema alanındaki hedeflerimiz:</p><ol>${HEDEFLER.map((h) => `<li>${esc(h)}</li>`).join("")}</ol><p>Burada not kaygısı yok: deniyoruz, yanılıyoruz, yeniden yapıyoruz. Ürün kadar üretirken yaşadığın süreç de önemli.</p></div>
-      <div class="card"><h3>Bu yıl neler yapıyoruz?</h3>${PLAN.map((d) => `<h4>${esc(d.d)}</h4><ul>${d.t.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`).join("")}</div>
-    </div></section>
+  <section class="sec" id="ders"><h2>Dijital Sanatlar dersi</h2><p class="sub">Bu derste ne yapıyoruz, neden yapıyoruz? Yolculuk haritamız burada.</p>
+    <div class="goals">${HEDEFLER.map((g, i) => `<div class="goal" style="--c:${["#ff3d8b", "#33e1ff", "#ffc83d", "#7cf29c", "#a98bff"][i]};animation-delay:${i * 0.12}s"><span class="gic">${["🏺", "🧑‍🎨", "🎭", "📣", "🌈"][i]}</span><span>${esc(g)}</span></div>`).join("")}</div>
+    <p class="goal-note">Burada not kaygısı yok: deniyoruz, yanılıyoruz, yeniden yapıyoruz. Ürün kadar üretirken yaşadığın süreç de önemli.</p>
+    ${PLAN.map((d, di) => `<div class="road"><h3>${esc(d.d)}</h3><div class="stations">${d.t.map((t, i) => { const st = di === 0 ? (i < 7 ? "done" : i === 7 ? "now" : "next") : "later"; return `<div class="station ${st}" style="--i:${i}"><span class="dot">${st === "done" ? "✓" : roadIcon(t)}</span><span class="stx">${esc(t)}</span>${st === "now" ? `<span class="here">Şimdi buradayız!</span>` : ""}</div>`; }).join("")}</div></div>`).join("")}
+  </section>
 
   ${H.questions.length ? `<section class="sec" id="sorular"><h2>Sorularım</h2><div class="sublist">${H.questions.map((q) => `<div class="sub-i"><div><b>Soru:</b> ${esc(q.text)}</div>${q.answer ? `<div class="fb"><b>Öğretmenin cevabı:</b> ${esc(q.answer)}</div>` : `<span class="pill wait">Cevap bekleniyor</span>`}</div>`).join("")}</div></section>` : ""}
   </main><footer>Dijital Sanatlar Atölyesi · ODTÜ Geliştirme Vakfı Okulları · Bu atölyede yaptığın her şey yalnızca öğretmenine görünür.</footer>`;
@@ -216,6 +219,7 @@ async function renderHome() {
   if (!H.me.tour_done) setTimeout(tour, 600);
   startFacts();
 }
+const roadIcon = (t) => { const m = [[/motif|kilim/i, "🧶"], [/sahne|tiyatro/i, "🎭"], [/telif|etik/i, "⚖️"], [/canva|nedir/i, "💻"], [/renk|ilke/i, "🎨"], [/tipograf|afiş/i, "🔤"], [/kart|gün/i, "💌"], [/farkındalık|sosyal/i, "📣"], [/ayra/i, "🔖"], [/yapay/i, "🤖"], [/motif|kilim/i, "🧶"], [/sergi/i, "🖼️"], [/storyboard|animasyon/i, "🎬"], [/logo|kampanya/i, "⭐"], [/sahne|tiyatro/i, "🎭"], [/piksel/i, "👾"], [/müze|sanatçı/i, "🏛️"], [/telif|etik/i, "⚖️"], [/minyatür/i, "🖌️"]]; return (m.find(([r]) => r.test(t)) || [0, "✨"])[1]; };
 const statusPill = (s) => ({ draft: `<span class="pill">Taslak</span>`, submitted: `<span class="pill wait">Teslim edildi, öğretmen bakacak</span>`, approved: `<span class="pill ok">Onaylandı ✓</span>`, returned: `<span class="pill back">Düzeltme istendi</span>` }[s] || "");
 
 /* ================================================================ site turu */
@@ -297,20 +301,37 @@ const BLOCK = {
   link(el, b) { el.innerHTML = `<div class="card"><h3>${esc(b.h || "Bağlantı")}</h3>${b.text ? `<p>${esc(b.text)}</p>` : ""}${/^https:\/\//.test(b.url || "") ? `<a class="btn" style="display:inline-block;text-decoration:none" href="${esc(b.url)}" target="_blank" rel="noopener">Aç</a>` : ""}</div>`; },
 
   lessons(el, b, C) {
-    const L = LESSONS[b.key] || []; const k = "les_" + b.id; const seen = new Set(C.P[k] || []); let i = 0;
+    const L = LESSONS[b.key] || []; const k = "les_" + b.id, ck = "chk_" + b.id; const seen = new Set(C.P[k] || []); const chk = C.P[ck] || {}; let i = 0;
     C.tags.add("ders"); C.tags.add("hak");
+    const passed = (j) => !L[j].check || chk[j]?.ok;
     const draw = () => {
       seen.add(i); C.saveP({ [k]: [...seen] }); C.update();
+      stopScene();
       const S = L[i], im = S.img || [];
-      const vis = im.length ? `<div class="lvis"><div class="lmain">${museumFig(im[0])}</div>${im.length > 1 ? `<div class="lthumbs">${im.map((m, j) => `<button data-im="${j}" class="${j ? "" : "on"}" aria-label="${esc(m.t)}"><img src="${m.src}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join("")}</div>` : ""}</div>` : S.v;
-      const vid = S.yt ? `<div class="lvid"><h4>Video: ${esc(S.yt.t)}</h4><div class="vbox"><iframe src="https://www.youtube-nocookie.com/embed/${S.yt.id}?rel=0" title="${esc(S.yt.t)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div><p class="small muted">${esc(S.yt.d)}</p></div>` : "";
-      el.innerHTML = `<div class="card"><span class="pill">Ders ${i + 1} / ${L.length}</span><div class="lesson" style="margin-top:10px"><div><h3>${S.h}</h3>${S.p}</div><div>${vis}</div></div>${vid}
-      <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn2" data-d="-1" ${i ? "" : "disabled"}>← Önceki</button><div class="dots">${L.map((_, j) => `<i class="${j === i ? "on" : seen.has(j) ? "seen" : ""}"></i>`).join("")}</div><button class="btn" data-d="1">${i === L.length - 1 ? "Dersler bitti ✓" : "Sonraki →"}</button></div></div>`;
+      const vis = S.art ? `<div class="lart" id="art${b.id}"></div>` : im.length ? `<div class="lvis"><div class="lmain">${museumFig(im[0])}</div>${im.length > 1 ? `<div class="lthumbs">${im.map((m, j) => `<button data-im="${j}" class="${j ? "" : "on"}" aria-label="${esc(m.t)}"><img src="${m.src}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join("")}</div>` : ""}</div>` : S.v;
+      const vid = S.yt ? `<div class="lvid"><h4>▶ Video: ${esc(S.yt.t)}</h4><div class="vbox"><iframe src="https://www.youtube-nocookie.com/embed/${S.yt.id}?rel=0" title="${esc(S.yt.t)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div><p class="small muted">${esc(S.yt.d)}</p></div>` : "";
+      const Q = S.check, st = chk[i] || { tries: 0, ok: false };
+      const chkHtml = Q ? `<div class="lchk ${st.ok ? "ok" : ""}"><span class="pill" style="background:#ffc83d">Mini kontrol</span><p class="lq">${esc(Q[0])}</p><div class="lopts">${Q[1].map((o, j) => `<button class="opt${st.ok && j === Q[2] ? " ok" : ""}" data-co="${j}">${esc(o)}</button>`).join("")}</div><p class="lfb" id="fb${b.id}">${st.ok ? "✓ " + esc(Q[3]) : ""}</p></div>` : "";
+      el.innerHTML = `<div class="card lcard"><div class="row" style="justify-content:space-between"><span class="pill">Ders ${i + 1} / ${L.length}</span><span class="small muted">${L.filter((x) => x.check).length ? `Mini kontrol: ${L.filter((x, j) => x.check && chk[j]?.ok).length} / ${L.filter((x) => x.check).length}` : ""}</span></div>
+        <div class="lesson ${S.art ? "wide" : ""}" style="margin-top:10px"><div class="ltext"><h3>${S.h}</h3>${S.p}</div><div>${vis}</div></div>${vid}${chkHtml}
+        <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn2" data-d="-1" ${i ? "" : "disabled"}>← Önceki</button><div class="dots">${L.map((_, j) => `<i class="${j === i ? "on" : seen.has(j) ? "seen" : ""}"></i>`).join("")}</div><button class="btn" data-d="1">${i === L.length - 1 ? "Dersler bitti ✓" : "Sonraki →"}</button></div></div>`;
+      if (S.art && ART[S.art]) { try { curStop = ART[S.art]($("#art" + b.id, el), S.artOpt || {}) || null; } catch (e) { console.error(e); } }
       $$("[data-im]", el).forEach((x) => x.onclick = () => { $(".lmain", el).innerHTML = museumFig(im[+x.dataset.im]); $$("[data-im]", el).forEach((y) => y.classList.toggle("on", y === x)); });
-      $$("[data-d]", el).forEach((x) => x.onclick = () => { const n = i + +x.dataset.d; if (n >= 0 && n < L.length) { i = n; draw(); el.scrollIntoView({ block: "start" }); } else if (n >= L.length) toast("Dersleri bitirdin! Aşağıdaki adımla devam et."); });
+      $$("[data-co]", el).forEach((x) => x.onclick = () => {
+        const r = chk[i] ||= { tries: 0, ok: false }; if (r.ok) return; r.tries++;
+        const j = +x.dataset.co, fb = $("#fb" + b.id, el);
+        if (j === Q[2]) { r.ok = true; r.at = Date.now(); x.classList.add("ok"); fb.textContent = "✓ " + Q[3]; $(".lchk", el).classList.add("ok"); if (r.tries === 1) confetti(); event("check", `${b.key}:${i}:ok:${r.tries}`, C.id); }
+        else { r.wrong = [...(r.wrong || []), j]; x.classList.add("bad"); x.disabled = true; fb.textContent = "Bir daha düşün. İpucu: " + Q[4]; event("check", `${b.key}:${i}:yanlis:${j}`, C.id); }
+        C.saveP({ [ck]: chk }); C.update();
+      });
+      $$("[data-d]", el).forEach((x) => x.onclick = () => {
+        const n = i + +x.dataset.d;
+        if (+x.dataset.d > 0 && !passed(i)) { toast("Önce mini kontrol sorusunu doğru cevapla. Yanlış yaparsan ipucu çıkar."); $(".lchk", el)?.scrollIntoView({ block: "center", behavior: "smooth" }); $(".lchk", el)?.classList.add("shake"); setTimeout(() => $(".lchk", el)?.classList.remove("shake"), 500); return; }
+        if (n >= 0 && n < L.length) { i = n; draw(); el.scrollIntoView({ block: "start" }); } else if (n >= L.length) toast("Dersleri bitirdin! Aşağıdaki adımla devam et.");
+      });
     };
     draw();
-    return () => seen.size >= L.length;
+    return () => seen.size >= L.length && L.every((_, j) => passed(j));
   },
 
   quiz(el, b, C) {
