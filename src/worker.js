@@ -123,8 +123,8 @@ async function studentApi(req, env, url) {
     const cls = String(b.cls || ""), pin = String(b.pin || ""), name = titleCase(b.name);
     if (!CLASSES.includes(cls)) return err("Şubeni seç.");
     if (name.length < 3 || name.length > 40 || !/^[\p{L} .'-]+$/u.test(name) || name.split(" ").length < 2) return err("Adını ve soyadını birlikte yaz (sadece harf).");
-    if (!/^\d{4}$/.test(pin)) return err("PIN 4 rakamdan oluşmalı.");
-    if (/^(\d)\1{3}$/.test(pin) || pin === "1234" || pin === "4321") return err("Bu PIN çok kolay tahmin edilir. Başka bir PIN seç.");
+    if (!/^\d{3,5}$/.test(pin)) return err("PIN 3 ile 5 rakam arasında olmalı. Okul numaranı kullanabilirsin.");
+    if (/^(\d)\1+$/.test(pin) || ["123", "1234", "12345", "4321", "321"].includes(pin)) return err("Bu PIN çok kolay tahmin edilir. Başka bir PIN seç.");
     const exists = await env.DB.prepare("SELECT id FROM students WHERE cls=? AND name=?").bind(cls, name).first();
     if (exists) return err("Bu isimle zaten kayıt var. 'Giriş yap' sekmesini kullan; PIN'ini unuttuysan öğretmenine söyle.");
     const salt = randomHex(8);
@@ -323,7 +323,7 @@ async function teacherApi(req, env, url) {
   }
   if (p === "/api/t/pin" && m === "POST") {
     const b = await body(req);
-    if (!/^\d{4}$/.test(String(b.pin || ""))) return err("PIN 4 rakam olmalı.");
+    if (!/^\d{3,5}$/.test(String(b.pin || ""))) return err("PIN 3 ile 5 rakam arasında olmalı.");
     const salt = randomHex(8);
     await env.DB.prepare("UPDATE students SET pin_hash=?, salt=?, failed_logins=0, locked_until=0 WHERE id=?").bind(await sha256(salt + b.pin), salt, +b.studentId).run();
     return json({ ok: true });

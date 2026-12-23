@@ -230,7 +230,7 @@ export const NOTE = ["Bu koleksiyonda ne yaptım?", "En çok hangi motifi sevdim
 
 /* ------------------------------------------------------------ Usta Asistan: hazır cevaplar [etiket, soru, cevap] */
 export const FAQ = [
-  ["giris", "PIN'imi unuttum.", "Öğretmenine söyle; öğretmen panelinden PIN'ini sıfırlayabilir. Bu sırada yeni bir hesap açma, yoksa yaptıkların iki hesaba bölünür."],
+  ["giris", "PIN'imi unuttum.", "Okul numaranı PIN yaptıysan onu dene. Olmazsa öğretmenine söyle; öğretmen panelinden PIN'ini sıfırlayabilir. Bu sırada yeni bir hesap açma, yoksa yaptıkların iki hesaba bölünür."],
   ["giris", "Canva'ya giremiyorum.", "canva.com'a git, 'Giriş yap' → 'Microsoft ile devam et' seç ve okul e-postanla gir. Sınıfını göremiyorsan çıkış yapıp tekrar gir. Hâlâ olmuyorsa aşağıdan öğretmenine sor; bu sırada derslerini ve oyunlarını bitirebilirsin."],
   ["boyut", "Özel boyut nasıl seçilir?", "Canva ana sayfasında sağ üstte 'Tasarım oluştur' → 'Özel boyut'. Genişlik ve yüksekliği yaz, birimin 'px' olduğundan emin ol, 'Yeni tasarım oluştur' de."],
   ["sekil", "Şekil nasıl eklerim?", "Sol menüde 'Öğeler'e tıkla. Aşağı inip 'Şekiller' bölümünde 'Tümünü gör' de. İstediğin şekle tıklayınca sayfaya gelir. Köşelerindeki tutamaçlardan çekerek boyutunu değiştirirsin."],

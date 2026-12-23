@@ -8,7 +8,7 @@ ODTÜ GVO Dijital Sanatlar seçmeli dersi ve kulübü için öğrenme platformu 
 ## Neler var?
 
 **Öğrenci tarafı**
-- Şube + ad soyad + takma ad + 4 haneli PIN ile kayıt; sonra şube → ad → PIN ile giriş (5 yanlış denemede 3 dk kilit)
+- Şube + ad soyad + 3-5 haneli PIN (okul numarası olabilir) ile kayıt; sonra şube → ad → PIN ile giriş (5 yanlış denemede 3 dk kilit)
 - İlk girişte site turu
 - Haftalar: öğretmenin yayınladığı içerik sayfaları (metin, görsel, video, dersler, kontrol soruları, oyun, görev/teslim, test)
 - Motifin Dili projesi hazır yüklü: Hoş Geldin, Ön Test, Görev 1-3, Final + Son Test, Gecikmeli Test

@@ -61,15 +61,15 @@ async function renderLogin() {
       <div id="tabIn">
         <label for="lCls">Şuben</label><select id="lCls"><option value="">Seç</option></select>
         <label for="lName">Adın</label><select id="lName" disabled><option>Önce şubeni seç</option></select>
-        <label for="lPin">PIN (4 rakam)</label><input id="lPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        <label for="lPin">PIN</label><input id="lPin" type="password" inputmode="numeric" maxlength="5" autocomplete="off">
         <p class="err" id="lErr"></p><button class="btn" id="lGo" style="width:100%">Atölyeye gir</button>
       </div>
       <div id="tabUp" class="hide">
         <label for="rCls">Şuben</label><select id="rCls"><option value="">Seç</option></select>
         <label for="rName">Adın ve soyadın</label><input id="rName" autocomplete="off" placeholder="Örnek: Ayşe Yılmaz">
-        <label for="rPin">Kendine 4 rakamlı bir PIN seç</label><input id="rPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
-        <label for="rPin2">PIN'i tekrar yaz</label><input id="rPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
-        <p class="small muted">PIN'ini unutma! Unutursan öğretmenin sıfırlar.</p>
+        <label for="rPin">Kendine bir PIN seç (3-5 rakam)</label><input id="rPin" type="password" inputmode="numeric" maxlength="5" autocomplete="off">
+        <label for="rPin2">PIN'i tekrar yaz</label><input id="rPin2" type="password" inputmode="numeric" maxlength="5" autocomplete="off">
+        <div class="box small" style="margin-top:10px"><b>PIN'ini unutma!</b> Her girişte bu PIN'i yazacaksın. Kolay hatırlamak için istersen <b>okul numaranı</b> PIN yapabilirsin. Unutursan öğretmenin sıfırlar.</div>
         <p class="err" id="rErr"></p><button class="btn" id="rGo" style="width:100%">Kaydımı oluştur</button>
       </div>
     </div></main>`;
