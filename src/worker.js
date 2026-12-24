@@ -205,7 +205,7 @@ async function studentApi(req, env, url) {
     if (!me) return err("Öğrenci bulunamadı.", 401);
     const weeks = (await env.DB.prepare("SELECT id, ord, title, subtitle, color, date_label, blocks FROM weeks WHERE published=1 ORDER BY ord, id").all()).results
       .map((w) => { const bl = parse(w.blocks, []); const MN = { text: 2, lessons: 10, quiz: 4, game: 5, atolye: 12, lab: 20, task: 10, test: 10, video: 4, link: 2 }; return { ...w, blocks: undefined, mins: bl.reduce((x, b) => x + (MN[b.t] || 0), 0), steps: bl.filter((b) => MN[b.t]).length, tasks: bl.filter((b) => b.t === "task").length, tests: bl.filter((b) => b.t === "test").map((b) => b.key) }; });
-    const subs = (await env.DB.prepare("SELECT s.week_id, s.block_id, s.status, s.feedback, s.updated_at, CASE WHEN s.block_id LIKE 'atolye-%' THEN s.data END data, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' WHEN s.block_id LIKE 'cikis-%' THEN 'Çıkış kartı' END) title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.updated_at DESC").bind(sid).all()).results
+    const subs = (await env.DB.prepare("SELECT s.week_id, s.block_id, s.status, s.feedback, s.updated_at, CASE WHEN s.block_id LIKE 'atolye-%' THEN s.data END data, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' WHEN s.block_id LIKE 'cikis-%' THEN 'Çıkış kartı' WHEN s.block_id LIKE 'proje-%' THEN 'TÜBİTAK projem' END) title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.updated_at DESC").bind(sid).all()).results
       .map((r) => r.data ? { ...r, data: parse(r.data, {}) } : r);
     const tests = (await env.DB.prepare("SELECT test FROM tests WHERE student_id=?").bind(sid).all()).results.map((t) => t.test);
     const prog = (await env.DB.prepare("SELECT week_id, data FROM progress WHERE student_id=?").bind(sid).all()).results.map((r) => ({ week_id: r.week_id, data: parse(r.data, {}) }));
@@ -223,6 +223,10 @@ async function studentApi(req, env, url) {
     const tests = (await env.DB.prepare("SELECT test FROM tests WHERE student_id=?").bind(sid).all()).results.map((t) => t.test);
     await logEvent(env, sid, "week_open", "", id);
     return json({ week: { ...w, blocks: parse(w.blocks, []) }, progress: parse(pr?.data, {}), subs, tests });
+  }
+  if (p === "/api/proje") {
+    const r = await env.DB.prepare("SELECT data, status, feedback FROM submissions WHERE student_id=? AND week_id=0 AND block_id='proje-tubitak'").bind(sid).first();
+    return json({ proje: r ? parse(r.data, {}).proje || null : null, status: r?.status || null, feedback: r?.feedback || "" });
   }
   if (p === "/api/progress" && m === "POST") {
     const b = await body(req);
@@ -356,6 +360,10 @@ async function teacherApi(req, env, url) {
     const b = await body(req); const r = await env.DB.prepare("SELECT data FROM submissions WHERE id=?").bind(+b.id).first(); if (!r) return err("Teslim bulunamadı.", 404);
     const d = parse(r.data, {}); if (b.senlik !== undefined) d._senlik = !!b.senlik; if (Array.isArray(b.tk)) d._tk = b.tk.slice(0, 10).map(String);
     await env.DB.prepare("UPDATE submissions SET data=? WHERE id=?").bind(JSON.stringify(d), +b.id).run(); return json({ ok: true });
+  }
+  if (p === "/api/t/projeler") {
+    const rows = await all("SELECT s.id, s.status, s.feedback, s.updated_at, s.submitted_at, s.data, st.name, st.cls FROM submissions s JOIN students st ON st.id=s.student_id WHERE s.block_id='proje-tubitak' ORDER BY s.updated_at DESC LIMIT 500");
+    return json({ projeler: rows.map((r) => ({ ...r, data: parse(r.data, {}).proje || {} })) });
   }
   if (p === "/api/t/review" && m === "POST") {
     const b = await body(req);

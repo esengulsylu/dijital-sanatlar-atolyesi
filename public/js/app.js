@@ -3,6 +3,7 @@ import { LESSONS, STEPS, CHAL, QUIZ, TEST, TEST_NAMES, FAQ, FACTS, ARTISTS, PLAN
 import { ATOLYE, ATOLYE_FN } from "./atolye.js";
 import { LABS, LAB_FN, PRESETS, drawAvatar } from "./labs.js";
 import { YEAR_WEEKS } from "./weeks.js";
+import { proje, PRJ_INFO } from "./proje.js";
 import { ART } from "./lessonart.js";
 let curStop = null;
 const stopScene = () => { if (curStop) { try { curStop(); } catch {} curStop = null; } };
@@ -16,6 +17,7 @@ const app = $("#app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const toast = (m) => { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
 window.toast = toast;
+window.confetti = (...a) => confetti(...a);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
 let TOKEN = store.get("dsa-token");
 async function api(path, data) {
@@ -52,6 +54,7 @@ async function route() {
     if (h.startsWith("atolye-")) return await renderAtolye(h.slice(7));
     if (h.startsWith("lab-")) return await renderLab(h.slice(4));
     if (h === "karakterim") return await renderOnboard(true);
+    if (h === "proje") return await renderProje();
     return await renderHome();
   } catch (e) { app.innerHTML = `<div class="wrap" style="padding:20vh 16px;color:#fff"><h2>Bir sorun oldu</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Yeniden dene</button></div>`; }
 }
@@ -113,7 +116,7 @@ function topbar(home = false) {
   const lv = H ? levelOf(H.subs) : 0;
   return `<header class="top"><div class="wrap">
     <a class="logo" href="#ana">${LOGO}<span>Dijital Sanatlar Atölyesi</span></a>
-    ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#lablar">Lab'lar</a><a href="#atolyeler">Atölyeler</a><a href="#rozetler">Rozetler</a><a href="#oyunlar">Oyunlar</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
+    ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#erken" class="nav-erken">⚡ Erken bitirdim</a><a href="#lablar">Lab'lar</a><a href="#atolyeler">Atölyeler</a><a href="#rozetler">Rozetler</a><a href="#oyunlar">Oyunlar</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
     <div class="me"><canvas id="tAv" width="44" height="44" class="tav" aria-hidden="true"></canvas><span><b>${esc(H?.me?.name || "")}</b><br><span class="small" style="opacity:.8">${esc(roleOf().ad)}</span></span><span class="lvl" title="Seviyen">${LEVELS[lv]}</span><button class="btn3" id="out">Çıkış</button></div>
   </div></header>`;
 }
@@ -232,6 +235,8 @@ const BADGES = [
   ["oyuncu", "🕹️", "Oyun Kâşifi", "3 farklı oyunu bitir", (m) => Object.keys(m.games || {}).length >= 3],
   ["meydan", "🎯", "Meydan Okuyucu", "3 meydan okuma kartını tamamla", (m) => (m.meydan || 0) >= 3],
   ["meydan10", "🔥", "Durdurulamaz", "10 meydan okuma kartını tamamla", (m) => (m.meydan || 0) >= 10],
+  ["proje1", "🧭", "Konu Avcısı", "TÜBİTAK Proje Lab'da konunu seç (2 adım)", (m) => (m.proje_adim || 0) >= 2],
+  ["proje", "🧪", "Genç Araştırmacı", "TÜBİTAK Proje Lab'ın 8 adımını bitir", (m) => (m.proje_adim || 0) >= 8],
   ["pq", "⚡", "Hızlı Düşünür", "3 sürpriz soruyu ilk denemede bil", (m) => (m.popq || 0) >= 3],
   ["bilgi", "💡", "Bilgi Kâşifi", "5 \"Biliyor muydun?\" bilgisini oku", (m) => (m.facts || 0) >= 5],
   ["onay", "✅", "Onaylı Sanatçı", "Öğretmeninden 3 onay al", (m, d) => d.approved >= 3],
@@ -317,7 +322,18 @@ async function renderHome() {
       <div class="in"><span class="small muted">${esc(w.date_label || "")}</span><strong>${esc(w.title)}</strong><span class="small">${esc(w.subtitle || "")}</span>
       <div class="bar" style="margin-top:auto"><i style="width:${p}%"></i></div><span class="small">${p >= 100 ? "Tamamlandı ✓" : p ? "%" + p + " tamam" : "Henüz başlamadın"}</span></div></a>`; }).join("")}</div></section>
 
-  ${H.subs.some((s) => !/^(atolye|cikis)-/.test(s.block_id)) ? `<section class="sec" id="teslimler"><h2>Teslimlerim</h2><p class="sub">Öğretmeninin notları burada görünür.</p><div class="sublist">${H.subs.filter((s) => !/^(atolye|cikis)-/.test(s.block_id)).map((s) => `<div class="sub-i"><div><b>${esc(s.title || "Hafta")}</b> · <span class="small muted">${esc(s.block_id)}</span></div>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`).join("")}</div></section>` : ""}
+  ${H.subs.some((s) => !/^(atolye|cikis|proje)-/.test(s.block_id)) ? `<section class="sec" id="teslimler"><h2>Teslimlerim</h2><p class="sub">Öğretmeninin notları burada görünür.</p><div class="sublist">${H.subs.filter((s) => !/^(atolye|cikis|proje)-/.test(s.block_id)).map((s) => `<div class="sub-i"><div><b>${esc(s.title || "Hafta")}</b> · <span class="small muted">${esc(s.block_id)}</span></div>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`).join("")}</div></section>` : ""}
+
+  <section class="sec erken" id="erken"><h2>⚡ Erken bitirenler alanı</h2><p class="sub">Haftanın işini bitirdin mi? Boş durma, buradan birini seç! Hepsi kendiliğinden kaydedilir.</p>
+    <a class="erk-big" href="#proje"><span class="erk-ic">🧪</span><div><b>TÜBİTAK Proje Lab</b><span>Kendi araştırma sorunu bul, deneyini planla, raporunu yaz. 2204-B Ortaokul Araştırma Projeleri Yarışması'na adım adım hazırlan. Son başvuru: ${esc(PRJ_INFO.bit)}.</span><div class="wbar"><i style="width:${Math.round(((ME0().proje_adim || 0) / 8) * 100)}%"></i></div><span class="small">${ME0().proje_adim || 0} / 8 adım</span></div><span class="btn">${ME0().proje_adim ? "Devam et →" : "Başla →"}</span></a>
+    <div class="erk-grid">
+      <a href="#lab-${["tasarim", "piksel", "animasyon", "karakter", "kinetik", "usta"][Math.floor(Math.random() * 6)]}"><span>🎯</span><b>Meydan okuma kartı çek</b><small>Bir lab aç, üstteki "🎯 Meydan okuma" düğmesine bas. 3 kart = rozet!</small></a>
+      <a href="#lab-usta"><span>🖼️</span><b>Sanatçı gibi üret</b><small>Escher, Warhol, Kandinsky, Mondrian, Seurat, Vera Molnár…</small></a>
+      <a href="#lab-senlik"><span>🔬</span><b>Bilim Şenliği deneyi</b><small>Kâğıtla yapılan kolay deneyler ve A3 poster.</small></a>
+      <a href="#oyunlar"><span>🎮</span><b>Oyun oyna</b><small>Motif avı, simetri, ebru ve daha fazlası.</small></a>
+      <a href="#rozetler"><span>🏅</span><b>Rozet avı</b><small>Hangi rozetler eksik? Birini hedefle!</small></a>
+      <a href="#atolyeler"><span>💧</span><b>Geleneksel sanat atölyesi</b><small>Ebru, çini, kilim, tezhip.</small></a>
+    </div></section>
 
   <section class="sec" id="lablar"><h2>Lab'lar</h2><p class="sub">Ürünlerini burada, panelin içinde yap: afiş, kart, karakter, animasyon, piksel sanatı… Kaydettiğin her eser öğretmenine gider ve portfolyona eklenir.</p>
     <div class="grid labgrid">${LABS.map((a) => `<a class="labcard" href="#lab-${a.key}" style="--c:${a.renk};text-decoration:none"><span class="lic">${a.ikon}</span><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="go">Lab'a gir →</span></a>`).join("")}</div></section>
@@ -411,7 +427,7 @@ async function renderWeek(id) {
   const saveP = (data) => { Object.assign(P, data); return api("/api/progress", { weekId: id, data }).catch(() => {}); };
   app.innerHTML = topbar() + `<main class="wrap"><section class="whead" style="--c:${esc(wk.color)}"><a href="#haftalar" style="color:#cfc8f5">← Haftalar</a><br><span class="tag">${esc(wk.date_label || "")}</span><h1>${esc(wk.title)}</h1><p style="color:#e3defc;font-size:19px">${esc(wk.subtitle || "")}</p><div class="bar" style="max-width:420px"><i id="wpct" style="width:0%"></i></div></section>
     <div class="wsticky" id="wst"><div class="wrow"><b id="wpt">%0</b><div class="wbar"><i id="wpct2"></i></div><span class="small" id="wrem"></span><span class="clk" data-clk></span></div><div class="wsteps" id="wsteps"></div><div class="wtip" id="wtip"></div></div>
-    <div id="blocks"></div></main><footer>Bitirdiğin her adım kendiliğinden kaydedilir.</footer>`;
+    <div id="blocks"></div><a class="erk-cta" href="#erken">⚡ Bu haftayı bitirdin mi? <b>Erken bitirenler alanına git</b> (TÜBİTAK Proje Lab, meydan okumalar, sanatçılar) →</a></main><footer>Bitirdiğin her adım kendiliğinden kaydedilir.</footer>`;
   bindTop();
   const holder = $("#blocks"), dones = {};
   const MIN = { text: 2, lessons: 10, quiz: 4, game: 5, atolye: 12, lab: 20, task: 10, test: 10, video: 4, brief: 1, link: 2, image: 1 };
@@ -649,6 +665,16 @@ async function renderGame(key) {
 }
 
 /* ================================================================ lab sayfası */
+/* ================================================================ TÜBİTAK Proje Lab */
+async function renderProje() {
+  H = await api("/api/home"); const r = await api("/api/proje");
+  app.innerHTML = topbar() + `<main class="wrap wide"><section class="whead" style="--c:#13b5a8"><a href="#erken" style="color:#cfc8f5">← Erken bitirenler</a><h1>🧪 TÜBİTAK Proje Lab</h1><p style="color:#e3defc;font-size:18px;margin:0">Kendi sorunu bul, araştır, raporunu yaz. 2204-B Ortaokul Öğrencileri Araştırma Projeleri Yarışması'na adım adım hazırlan. Yazdıkların kendiliğinden kaydedilir.</p></section><div class="card" id="pbox"></div></main><footer>Projen yalnızca öğretmenine görünür.</footer>`;
+  bindTop(); event("lab_open", "proje");
+  const mk = (P, submit) => api("/api/submission", { weekId: 0, blockId: "proje-tubitak", data: { proje: P, ad: P.baslik || "", adim: Object.values(P.bitti || {}).filter(Boolean).length }, submit });
+  proje($("#pbox"), { data: r.proje, feedback: r.status === "returned" ? r.feedback : r.feedback || "", draft: (P) => mk(P, false), submit: (P) => mk(P, true),
+    adim: async (n) => { const g0 = H?.prog.find((p) => p.week_id === 0); if (g0) g0.data.proje_adim = n; await api("/api/progress", { weekId: 0, data: { proje_adim: n } }).catch(() => {}); } });
+}
+
 async function renderLab(key) {
   H = await api("/api/home");
   const a = LABS.find((x) => x.key === key); if (!a) { location.hash = "#lablar"; return; }

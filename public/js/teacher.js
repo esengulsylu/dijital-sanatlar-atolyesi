@@ -34,7 +34,7 @@ let TAB = "genel", O = null;
 async function main() {
   O = await api("/api/t/overview");
   app.innerHTML = `<header class="top"><div class="wrap"><span class="logo">Dijital Sanatlar Atölyesi · Öğretmen</span><div class="me"><a class="btn3" href="/" target="_blank" style="text-decoration:none;padding:10px 16px;border-radius:14px">Öğrenci ekranı</a><button class="btn3" id="out">Çıkış</button></div></div></header>
-  <main class="wrap"><div class="tabsT">${[["genel", "Genel bakış"], ["teslim", `Teslimler${O.pending ? ` (${O.pending})` : ""}`], ["eser", "🖼️ Eser galerisi"], ["senlik", "🔬 Bilim şenliği seçkisi"], ["test", "Testler"], ["hafta", "Haftalar ve içerik"], ["soru", `Sorular${O.qOpen ? ` (${O.qOpen})` : ""}`], ["duvar", "Başarılar duvarı"], ["veri", "Veriyi dışa aktar"]].map(([k, t]) => `<button data-t="${k}" class="${TAB === k ? "on" : ""}">${t}</button>`).join("")}</div><div id="view"></div></main>`;
+  <main class="wrap"><div class="tabsT">${[["genel", "Genel bakış"], ["teslim", `Teslimler${O.pending ? ` (${O.pending})` : ""}`], ["eser", "🖼️ Eser galerisi"], ["senlik", "🔬 Bilim şenliği seçkisi"], ["proje", "🧪 TÜBİTAK projeleri"], ["test", "Testler"], ["hafta", "Haftalar ve içerik"], ["soru", `Sorular${O.qOpen ? ` (${O.qOpen})` : ""}`], ["duvar", "Başarılar duvarı"], ["veri", "Veriyi dışa aktar"]].map(([k, t]) => `<button data-t="${k}" class="${TAB === k ? "on" : ""}">${t}</button>`).join("")}</div><div id="view"></div></main>`;
   $("#out").onclick = () => { TOKEN = null; store.set("dsa-teacher", null); login(); };
   $$("[data-t]").forEach((b) => b.onclick = () => { TAB = b.dataset.t; main(); });
   try { await VIEW[TAB]($("#view")); } catch (e) { $("#view").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
@@ -72,6 +72,21 @@ async function eserView(v, onlySel) {
 const VIEW = {
   async eser(v) { await eserView(v, false); },
   async senlik(v) { await eserView(v, true); },
+  async proje(v) {
+    const d = await api("/api/t/projeler"); const L = d.projeler;
+    const ST = ["Yarışmayı tanı", "Konu", "Soru ve hipotez", "Kaynaklar", "Yöntem ve etik", "Takvim", "Veri", "Rapor"], KEYS = ["tanis", "konu", "soru", "kaynak", "yontem", "takvim", "veri", "rapor"];
+    const row = (lab, val) => val ? `<p><b>${lab}:</b> ${esc(val).replace(/\n/g, "<br>")}</p>` : "";
+    v.innerHTML = `<p class="sub">Öğrencilerin TÜBİTAK 2204-B Proje Lab'daki çalışmaları. Taslaklar kendiliğinden kaydedilir; "Gönderildi" olanlar danışmanlık için size yollananlar. Not yazmak için "Düzeltme iste" deyin: öğrenci notu Proje Lab'ın en üstünde görür.</p>
+      ${L.length ? "" : "<p class='muted'>Henüz Proje Lab'ı açan öğrenci yok.</p>"}<div class="pj-tlist">${L.map((e) => { const P = e.data, n = KEYS.filter((k) => P.bitti?.[k]).length, ad = (P.fikir || [])[P.secim];
+      return `<details class="card pj-t" data-id="${e.id}"><summary><b>${esc(e.name)}</b> <span class="pill">${esc(e.cls)}</span> · ${esc(P.baslik || ad || "Konu seçilmedi")} <span class="pill ${e.status === "submitted" ? "warn" : e.status === "approved" ? "ok" : ""}">${{ draft: "Taslak", submitted: "Gönderildi", returned: "Düzeltme istendi", approved: "Onaylandı" }[e.status] || e.status}</span><div class="pbar" style="margin-top:6px"><i style="width:${n / 8 * 100}%"></i></div><span class="small">${n}/8 adım: ${ST.filter((_, i) => P.bitti?.[KEYS[i]]).join(", ") || "-"}</span></summary>
+        ${row("Seçtiği fikir", ad)}${row("Araştırma sorusu", P.soruM)}${row("Hipotez", P.hipo)}${row("Değişkenler", P.bag ? `Değiştirdiği: ${P.bag} · Ölçtüğü: ${P.olc} · Sabit: ${P.sabit || "-"}` : "")}${row("Amaç", P.amac)}${row("Yöntem türü", P.ytur)}${row("Malzemeler", P.malz)}${row("Adımlar", P.adimlar)}${row("Örneklem/tekrar", P.tekrar)}
+        ${P.etik && Object.values(P.etik).some(Boolean) ? `<p class="err"><b>Etik/izin gerekebilir:</b> ${Object.keys(P.etik).filter((k) => P.etik[k]).map((k) => ({ insan: "insan katılımcı", anket: "anket", hayvan: "canlı hayvan", kimya: "kimyasal/ısı/elektrik", kurum: "okul dışı kurum" }[k])).join(", ")}</p>` : ""}
+        ${(P.kaynaklar || []).length ? `<p><b>Kaynaklar (${P.kaynaklar.length}):</b></p><ol>${P.kaynaklar.map((k) => `<li>${esc(k.y)} (${esc(k.t)}). <i>${esc(k.b)}</i> ${esc(k.u || "")}</li>`).join("")}</ol>` : ""}
+        ${row("Benzer projelerden farkı", P.fark)}${row("Bulgular", P.bulgu)}${row("Sonuç", P.sonuc)}${row("Öneriler", P.oneri)}${row("Özet", P.ozet)}
+        ${e.feedback ? `<p class="small"><b>Son notunuz:</b> ${esc(e.feedback)}</p>` : ""}
+        <div class="row"><button class="btn2" data-pst="returned">✏️ Not yaz / düzeltme iste</button><button class="btn" data-pst="approved">✅ Onayla (proje tamam)</button></div></details>`; }).join("")}</div>`;
+    v.querySelectorAll("[data-pst]").forEach((b) => b.onclick = async () => { const card = b.closest("[data-id]"), id = +card.dataset.id, e = L.find((x) => x.id === id); const fb = b.dataset.pst === "returned" ? window.prompt("Öğrenciye kısa not (bir sonraki adım ne olmalı?)", e.feedback || "") : e.feedback || ""; if (fb === null) return; await api("/api/t/review", { id, status: b.dataset.pst, feedback: fb, score: "" }); VIEW.proje(v); });
+  },
   /* ------------------------------------------------ genel */
   async genel(v) {
     const tb = taskBlocks();
