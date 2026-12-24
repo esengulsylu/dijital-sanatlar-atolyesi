@@ -12,7 +12,7 @@ export const ATOLYE = [
 ];
 
 /* ---------------------------------------------------------------- ortak araçlar */
-function shell(el, a, toolsHtml, help) {
+export function shell(el, a, toolsHtml, help) {
   el.innerHTML = `<div class="atl" style="--c:${a.renk}">
     <div class="atl-side">
       <div class="atl-help">${help}</div>
@@ -31,31 +31,31 @@ function shell(el, a, toolsHtml, help) {
   </div>`;
   return { cv: el.querySelector(".atl-cv"), q: (s) => el.querySelector(s), qa: (s) => [...el.querySelectorAll(s)] };
 }
-function pal(colors, on = 0, name = "pal") {
+export function pal(colors, on = 0, name = "pal") {
   return `<div class="pal atl-pal" data-pal="${name}">${colors.map(([c, ad], i) => `<button data-c="${c}" title="${esc(ad)}" aria-label="${esc(ad)}" style="background:${c}" class="${i === on ? "on" : ""}"></button>`).join("")}</div>`;
 }
-function bindPal(root, name, cb) {
+export function bindPal(root, name, cb) {
   root.querySelectorAll(`[data-pal="${name}"] button`).forEach((b) => b.onclick = () => {
     root.querySelectorAll(`[data-pal="${name}"] button`).forEach((x) => x.classList.remove("on")); b.classList.add("on"); cb(b.dataset.c, b.title);
   });
 }
-function seg(name, items, on = 0) {
+export function seg(name, items, on = 0) {
   return `<div class="seg" data-seg="${name}">${items.map(([v, t], i) => `<button data-v="${v}" class="${i === on ? "on" : ""}">${t}</button>`).join("")}</div>`;
 }
-function bindSeg(root, name, cb) {
+export function bindSeg(root, name, cb) {
   root.querySelectorAll(`[data-seg="${name}"] button`).forEach((b) => b.onclick = () => {
     root.querySelectorAll(`[data-seg="${name}"] button`).forEach((x) => x.classList.remove("on")); b.classList.add("on"); cb(b.dataset.v);
   });
 }
-const pos = (cv, e) => { const r = cv.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; return [(t.clientX - r.left) * cv.width / r.width, (t.clientY - r.top) * cv.height / r.height]; };
-function pointer(cv, { down, move, up }) {
+export const pos = (cv, e) => { const r = cv.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; return [(t.clientX - r.left) * cv.width / r.width, (t.clientY - r.top) * cv.height / r.height]; };
+export function pointer(cv, { down, move, up }) {
   let on = false;
   cv.style.touchAction = "none";
   cv.onpointerdown = (e) => { on = true; cv.setPointerCapture(e.pointerId); down && down(pos(cv, e), e); };
   cv.onpointermove = (e) => { if (on && move) move(pos(cv, e), e); };
   cv.onpointerup = cv.onpointercancel = (e) => { if (!on) return; on = false; up && up(pos(cv, e), e); };
 }
-function wireSave(S, mount, getCanvas, key) {
+export function wireSave(S, mount, getCanvas, key) {
   S.q('[data-act="png"]').onclick = () => { const a = document.createElement("a"); a.download = key + "-eserim.png"; a.href = getCanvas().toDataURL("image/png"); a.click(); };
   S.q('[data-act="save"]').onclick = async (e) => {
     const ad = S.q('[data-act="name"]').value.trim(), not = S.q('[data-act="note"]').value.trim();
@@ -68,7 +68,7 @@ function wireSave(S, mount, getCanvas, key) {
 }
 // kâğıt / su dokusu (bir kez üretilip saklanır)
 const noiseCache = {};
-function noise(w, h, amt, seed = 7) {
+export function noise(w, h, amt, seed = 7) {
   const k = w + "x" + h + ":" + amt; if (noiseCache[k]) return noiseCache[k];
   const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); const d = x.createImageData(w, h);
   let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -85,6 +85,7 @@ function ebru(el, mount) {
     <h4>1. Teknenin rengi</h4>${pal([["#efe6cf", "Krem"], ["#cfe5e8", "Açık su"], ["#f3d9c4", "Pembe toprak"], ["#1a2747", "Gece mavisi"]], 0, "zemin")}
     <h4>2. Boya</h4>${pal(COLS, 0, "boya")}
     <h4>3. Araç</h4>${seg("arac", [["damla", "Damla"], ["serp", "Serpme"], ["biz", "Biz"], ["burgu", "Bülbül yuvası"]])}
+    <h4>Çiçek ebrusu (tıkla, usta yapsın)</h4>${seg("cicek", [["lale", "🌷 Lale"], ["karanfil", "Karanfil"], ["papatya", "🌼 Papatya"], ["hatayi", "Hatayi"]], -1)}
     <label class="small">Damla / araç boyu <input type="range" data-act="size" min="8" max="90" value="38"></label>
     <h4>4. Tarama (bütün tekne)</h4>
     <div class="row"><button class="btn2" data-act="gelgit">Gelgit</button><button class="btn2" data-act="tarak">Tarak</button><button class="btn2" data-act="dikey">Dikey tarak</button><button class="btn2" data-act="dalga">Dalgalı</button></div>
@@ -111,11 +112,25 @@ function ebru(el, mount) {
     }
     d.p = out;
   }
+  // damla, çevresindeki her noktayı dışarı iter: p' = c + (p-c)·√(1 + Δr²/|p-c|²)
+  function displace(x, y, r2) { for (const d of drops) { const p = d.p; for (let i = 0; i < p.length; i += 2) { const dx = p[i] - x, dy = p[i + 1] - y, q = dx * dx + dy * dy || 1e-6; const f = Math.sqrt(1 + r2 / q); p[i] = x + dx * f; p[i + 1] = y + dy * f; } } }
+  const circle = (x, y, r) => { const n = Math.max(48, Math.min(240, Math.round(r * 2.6))), pts = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; pts.push(x + Math.cos(t) * r, y + Math.sin(t) * r); } return pts; };
+  // Suda yavaşça açılan damla (canlı): küçük başlar, birkaç karede büyür
+  const anim = []; let animOn = false, ripples = [];
+  function dropLive(x, y, r, c) { displace(x, y, 4); drops.push({ c, p: circle(x, y, 2), w: 1 }); anim.push({ x, y, r, cur: 2 }); ripples.push({ x, y, t: 0, r }); if (!animOn) { animOn = true; requestAnimationFrame(step); } }
+  function step() {
+    if (!document.body.contains(cv)) return;
+    for (let k = anim.length - 1; k >= 0; k--) { const a = anim[k]; const nr = Math.min(a.r, a.cur + Math.max(1.2, (a.r - a.cur) * 0.22)); displace(a.x, a.y, nr * nr - a.cur * a.cur); a.cur = nr; if (nr >= a.r) anim.splice(k, 1); }
+    drops.forEach(resample); ripples.forEach((q) => q.t++); ripples = ripples.filter((q) => q.t < 26);
+    if (queue.length) { const f = queue.shift(); f(); drops.forEach(resample); }
+    draw();
+    if (anim.length || ripples.length || queue.length) requestAnimationFrame(step); else { animOn = false; cleanup(); draw(); }
+  }
+  const queue = []; const run = (fns) => { queue.push(...fns); if (!animOn) { animOn = true; requestAnimationFrame(step); } };
+  const cleanup = () => { drops = drops.filter((d) => { const p = d.p; for (let i = 0; i < p.length; i += 2) if (p[i] > -50 && p[i] < W + 50 && p[i + 1] > -50 && p[i + 1] < Hh + 50) return true; return false; }); while (total() > MAXP && drops.length > 1) drops.shift(); };
   function addDrop(x, y, r, c) {
-    const r2 = r * r;
-    for (const d of drops) { const p = d.p; for (let i = 0; i < p.length; i += 2) { const dx = p[i] - x, dy = p[i + 1] - y, q = dx * dx + dy * dy || 1e-6; const f = Math.sqrt(1 + r2 / q); p[i] = x + dx * f; p[i + 1] = y + dy * f; } }
-    const n = Math.max(40, Math.min(240, Math.round(r * 2.4))), pts = [];
-    for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; pts.push(x + Math.cos(t) * r, y + Math.sin(t) * r); }
+    displace(x, y, r * r);
+    const pts = circle(x, y, r);
     drops.forEach(resample);
     drops.push({ c, p: pts });
     // çok küçülmüş ya da tekne dışına taşmış eski damlaları temizle
@@ -144,16 +159,27 @@ function ebru(el, mount) {
       const th = ang * Math.exp(-r / rad), c = Math.cos(th), s = Math.sin(th); p[i] = x + dx * c - dy * s; p[i + 1] = y + dx * s + dy * c;
     } }
   }
-  function draw() {
-    cx.fillStyle = zemin; cx.fillRect(0, 0, W, Hh);
+  // Boya katmanı: dolgu + ince açık damar (boyalar arasındaki öd çizgisi) + koyu kenar
+  const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+  function paint(t) {
+    t.fillStyle = zemin; t.fillRect(0, 0, W, Hh); t.lineJoin = "round";
     for (const d of drops) {
-      const p = d.p; cx.beginPath(); cx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) cx.lineTo(p[i], p[i + 1]); cx.closePath();
-      cx.fillStyle = d.c; cx.fill();
+      const p = d.p; t.beginPath(); t.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) t.lineTo(p[i], p[i + 1]); t.closePath();
+      t.fillStyle = d.c; t.fill();
+      t.strokeStyle = "rgba(255,252,240,.30)"; t.lineWidth = 2.2; t.stroke();
+      t.strokeStyle = shade(d.c, 0.72); t.globalAlpha = 0.45; t.lineWidth = 0.9; t.stroke(); t.globalAlpha = 1;
     }
-    // su yüzeyi: hafif doku ve kenar gölgesi
-    cx.globalAlpha = 0.06; cx.globalCompositeOperation = "overlay"; cx.drawImage(noise(W, Hh, 120), 0, 0); cx.globalCompositeOperation = "source-over"; cx.globalAlpha = 1;
-    const g = cx.createRadialGradient(W / 2, Hh / 2, Hh * 0.35, W / 2, Hh / 2, W * 0.62); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(40,25,10,.28)");
+    // pigment dokusu: bulutsu, düzensiz renk yoğunluğu
+    t.globalAlpha = 0.16; t.globalCompositeOperation = "soft-light"; t.drawImage(blotch(), 0, 0, W, Hh); t.globalCompositeOperation = "multiply"; t.globalAlpha = 0.07; t.drawImage(noise(W, Hh, 140, 13), 0, 0); t.globalCompositeOperation = "source-over"; t.globalAlpha = 1;
+  }
+  let blot = null; const blotch = () => { if (blot) return blot; const c = document.createElement("canvas"); c.width = 90; c.height = 60; const x = c.getContext("2d"); const d = x.createImageData(90, 60); for (let i = 0; i < d.data.length; i += 4) { const v = 70 + Math.random() * 120; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); return (blot = c); };
+  function draw() {
+    paint(cx);
+    // su yüzeyi: tekne kenarı gölgesi, ışık yansıması, damla halkaları
+    const g = cx.createRadialGradient(W / 2, Hh / 2, Hh * 0.35, W / 2, Hh / 2, W * 0.62); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(40,25,10,.30)");
     cx.fillStyle = g; cx.fillRect(0, 0, W, Hh);
+    const s = cx.createLinearGradient(0, 0, W, Hh * 0.6); s.addColorStop(0, "rgba(255,255,255,.10)"); s.addColorStop(0.3, "rgba(255,255,255,0)"); cx.fillStyle = s; cx.fillRect(0, 0, W, Hh);
+    for (const q of ripples) { const a = 1 - q.t / 26; cx.strokeStyle = `rgba(255,255,255,${0.45 * a})`; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(q.x, q.y, q.r * (0.9 + q.t / 14), 0, Math.PI * 2); cx.stroke(); }
   }
   const extra = S.q(".atl-extra");
   extra.innerHTML = `<p class="small muted" style="margin:6px 0 0">İpucu: Gerçek ebruda her damla bir öncekini iterek halka yapar. Aynı yere farklı renklerle 4-5 damla at, sonra bizle ortasından geç!</p>`;
@@ -162,8 +188,9 @@ function ebru(el, mount) {
   pointer(cv, {
     down: ([x, y]) => {
       snap();
-      if (arac === "damla") { addDrop(x, y, size, boya); draw(); }
-      else if (arac === "serp") { for (let i = 0; i < 14; i++) { const t = Math.random() * 6.283, r = Math.random() * size * 2.2; addDrop(x + Math.cos(t) * r, y + Math.sin(t) * r, 4 + Math.random() * size * 0.28, boya); } draw(); }
+      if (cicek) { flower(cicek, x, y); return; }
+      if (arac === "damla") { dropLive(x, y, size, boya); }
+      else if (arac === "serp") { const fns = []; for (let i = 0; i < 16; i++) { const t = Math.random() * 6.283, r = Math.random() * size * 2.4; const X = x + Math.cos(t) * r, Y = y + Math.sin(t) * r, rr = 3 + Math.random() * size * 0.3; fns.push(() => dropLive(X, Y, rr, boya)); } run(fns); }
       else if (arac === "burgu") { swirl(x, y, size * 0.9, 2.6); drops.forEach(resample); draw(); }
       last = [x, y];
     },
@@ -191,6 +218,18 @@ function ebru(el, mount) {
   S.q('[data-act="dikey"]').onclick = () => comb(true, 18, true);
   S.q('[data-act="dalga"]').onclick = wave;
   const R = (n) => Math.random() * n;
+  // Çiçek ebrusu: usta önce iç içe damlalar atar, sonra bizle çeker. Her adım ayrı karede görünür.
+  let cicek = "";
+  const pull = (x1, y1, x2, y2, rad, steps = 10) => { const f = []; for (let k = 0; k < steps; k++) { const a = k / steps, b = (k + 1) / steps; f.push(() => stroke(x1 + (x2 - x1) * a, y1 + (y2 - y1) * a, x1 + (x2 - x1) * b, y1 + (y2 - y1) * b, rad)); } return f; };
+  function flower(kind, x, y) {
+    snap(); const sz = size / 38; const C = (k) => COLS[k][0]; const f = [];
+    const rings = (cols, r0, step) => cols.forEach((c, i) => f.push(() => addDrop(x, y, (r0 - i * step) * sz, c)));
+    if (kind === "lale") { rings([C(1), C(4), C(1), C(2)], 46, 10); f.push(...pull(x, y + 70 * sz, x, y - 46 * sz, 12 * sz, 14)); f.push(...pull(x, y - 30 * sz, x, y + 10 * sz, 5 * sz, 5)); f.push(...pull(x, y + 60 * sz, x, y + 150 * sz, 4 * sz, 8)); }
+    else if (kind === "karanfil") { rings([C(1), C(4), C(6), C(1)], 44, 9); for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * 0.28; f.push(...pull(x + Math.cos(a) * 70 * sz, y + Math.sin(a) * 70 * sz, x + Math.cos(a) * 12 * sz, y + Math.sin(a) * 12 * sz, 4 * sz, 5)); } f.push(...pull(x, y + 30 * sz, x, y + 150 * sz, 4 * sz, 8)); }
+    else if (kind === "papatya") { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; f.push(() => addDrop(x + Math.cos(a) * 30 * sz, y + Math.sin(a) * 30 * sz, 14 * sz, C(4))); } f.push(() => addDrop(x, y, 16 * sz, C(2))); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; f.push(...pull(x + Math.cos(a) * 80 * sz, y + Math.sin(a) * 80 * sz, x + Math.cos(a) * 20 * sz, y + Math.sin(a) * 20 * sz, 5 * sz, 4)); } }
+    else { rings([C(0), C(4), C(1), C(2)], 42, 9); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; f.push(...pull(x + Math.cos(a) * 12 * sz, y + Math.sin(a) * 12 * sz, x + Math.cos(a) * 70 * sz, y + Math.sin(a) * 70 * sz, 6 * sz, 6)); } f.push(() => swirl(x, y, 18 * sz, 1.2)); }
+    run(f);
+  }
   const recipes = {
     battal: () => { drops = []; const cs = [COLS[0][0], COLS[1][0], COLS[2][0], COLS[3][0]]; for (let i = 0; i < 46; i++) for (const c of cs) addDrop(R(W), R(Hh), 16 + R(26), c); },
     gelgit: () => { recipes.battal(); comb(false, 8, true); hist.pop(); },
@@ -200,7 +239,8 @@ function ebru(el, mount) {
   S.qa("[data-r]").forEach((b) => b.onclick = () => { snap(); recipes[b.dataset.r](); draw(); toast("Tarif uygulandı. Şimdi bizle üstüne kendi dokunuşunu ekle!"); });
   bindPal(el, "zemin", (c) => { snap(); zemin = c; draw(); });
   bindPal(el, "boya", (c) => { boya = c; });
-  bindSeg(el, "arac", (v) => { arac = v; cv.style.cursor = v === "biz" ? "crosshair" : "pointer"; });
+  bindSeg(el, "arac", (v) => { arac = v; cicek = ""; S.qa('[data-seg="cicek"] button').forEach((b) => b.classList.remove("on")); cv.style.cursor = v === "biz" ? "crosshair" : "pointer"; });
+  bindSeg(el, "cicek", (v) => { cicek = v; S.qa('[data-seg="arac"] button').forEach((b) => b.classList.remove("on")); toast("Teknede çiçeğin açılacağı yere tıkla. Önce zemine biraz serpme yapmak güzel olur!"); });
   S.q('[data-act="size"]').oninput = (e) => size = +e.target.value;
   S.q('[data-act="undo"]').onclick = () => { const s = hist.pop(); if (s) restore(s); };
   S.q('[data-act="clear"]').onclick = () => { snap(); drops = []; draw(); };
@@ -210,9 +250,12 @@ function ebru(el, mount) {
     const c = document.createElement("canvas"); c.width = W; c.height = Hh; const x = c.getContext("2d");
     x.fillStyle = "#fbf6ea"; x.fillRect(0, 0, W, Hh);
     x.save(); x.beginPath(); x.rect(14, 14, W - 28, Hh - 28); x.clip();
-    const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = Hh; const t = tmp.getContext("2d");
-    t.fillStyle = zemin; t.fillRect(0, 0, W, Hh); for (const d of drops) { const p = d.p; t.beginPath(); t.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) t.lineTo(p[i], p[i + 1]); t.closePath(); t.fillStyle = d.c; t.fill(); }
-    x.globalAlpha = 0.93; x.drawImage(tmp, 0, 0); x.globalAlpha = 1; x.restore();
+    const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = Hh; paint(tmp.getContext("2d"));
+    x.globalAlpha = 0.94; x.drawImage(tmp, 0, 0); x.globalAlpha = 1;
+    // kâğıt lifleri ve suyun bıraktığı küçük boşluklar (gerçek ebrudaki gibi)
+    x.strokeStyle = "rgba(255,250,235,.10)"; x.lineWidth = 1; for (let i = 0; i < 260; i++) { const X = Math.random() * W, Y = Math.random() * Hh, a = Math.random() * 6.28, L = 6 + Math.random() * 18; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * L, Y + Math.sin(a) * L); x.stroke(); }
+    for (let i = 0; i < 5; i++) { x.fillStyle = "rgba(251,246,234,.85)"; x.beginPath(); x.ellipse(30 + Math.random() * (W - 60), 30 + Math.random() * (Hh - 60), 1.5 + Math.random() * 3, 1 + Math.random() * 2, Math.random() * 3, 0, Math.PI * 2); x.fill(); }
+    x.restore();
     x.globalAlpha = 0.1; x.globalCompositeOperation = "multiply"; x.drawImage(noise(W, Hh, 90, 31), 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
     return c;
   };
@@ -227,7 +270,7 @@ function ebru(el, mount) {
 
 /* ================================================================ Damga çizimleri (çini & tezhip) */
 // Her damga, merkezi (0,0) olan ve yaklaşık -50..50 kutusuna sığan bir çizim yapar.
-const STAMP = {
+export const STAMP = {
   lale(x, f, k) { // İznik lalesi: sivri taç yaprakları
     x.beginPath(); x.moveTo(0, 48); x.quadraticCurveTo(-4, 20, 0, 8); x.lineWidth = 5; x.strokeStyle = k.yesil; x.stroke();
     x.beginPath(); x.moveTo(0, 40); x.quadraticCurveTo(-26, 30, -30, 6); x.quadraticCurveTo(-12, 18, 0, 34); x.fillStyle = k.yesil; x.fill(); x.stroke();
@@ -268,7 +311,7 @@ const STAMP = {
   nokta(x, f, k) { x.beginPath(); x.arc(0, 0, 10, 0, 6.283); x.fillStyle = f; x.fill(); x.lineWidth = 2; x.strokeStyle = k.kontur; x.stroke(); },
   yaprak(x, f, k) { x.beginPath(); x.moveTo(0, 46); x.bezierCurveTo(-30, 10, -20, -30, 0, -46); x.bezierCurveTo(20, -30, 30, 10, 0, 46); x.fillStyle = f; x.fill(); x.lineWidth = 2; x.strokeStyle = k.kontur; x.stroke(); x.beginPath(); x.moveTo(0, 40); x.lineTo(0, -38); x.strokeStyle = "rgba(255,255,255,.5)"; x.stroke(); },
 };
-const STAMP_AD = { lale: "Lale", karanfil: "Karanfil", hatayi: "Hatayi", rumi: "Rumi", saz: "Saz yaprağı", bulut: "Çin bulutu", cintemani: "Çintemani", yaprak: "Yaprak", nokta: "Nokta" };
+export const STAMP_AD = { lale: "Lale", karanfil: "Karanfil", hatayi: "Hatayi", rumi: "Rumi", saz: "Saz yaprağı", bulut: "Çin bulutu", cintemani: "Çintemani", yaprak: "Yaprak", nokta: "Nokta" };
 const stampIcon = (k, col, kk) => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.translate(32, 32); x.scale(0.56, 0.56); x.lineJoin = "round"; STAMP[k](x, col, kk); return c.toDataURL(); };
 
 /* ================================================================ 2. ÇİNİ */

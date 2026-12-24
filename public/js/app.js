@@ -1,6 +1,8 @@
 // Dijital Sanatlar Atölyesi — öğrenci uygulaması
 import { LESSONS, STEPS, CHAL, QUIZ, TEST, TEST_NAMES, FAQ, FACTS, ARTISTS, PLAN, HEDEFLER, GAMES, MOTIFS, motif, MUZE } from "./content.js";
 import { ATOLYE, ATOLYE_FN } from "./atolye.js";
+import { LABS, LAB_FN, PRESETS, drawAvatar } from "./labs.js";
+import { YEAR_WEEKS } from "./weeks.js";
 import { ART } from "./lessonart.js";
 let curStop = null;
 const stopScene = () => { if (curStop) { try { curStop(); } catch {} curStop = null; } };
@@ -48,6 +50,8 @@ async function route() {
     if (h.startsWith("hafta-")) return await renderWeek(+h.slice(6));
     if (h.startsWith("oyun-")) return await renderGame(h.slice(5));
     if (h.startsWith("atolye-")) return await renderAtolye(h.slice(7));
+    if (h.startsWith("lab-")) return await renderLab(h.slice(4));
+    if (h === "karakterim") return await renderOnboard(true);
     return await renderHome();
   } catch (e) { app.innerHTML = `<div class="wrap" style="padding:20vh 16px;color:#fff"><h2>Bir sorun oldu</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Yeniden dene</button></div>`; }
 }
@@ -102,22 +106,57 @@ async function renderLogin() {
 }
 
 /* ================================================================ ortak üst çubuk */
-function levelOf(subs) { return Math.min(4, new Set(subs.filter((s) => s.status !== "draft" && /^t[1-4]$/.test(s.block_id)).map((s) => s.week_id + ":" + s.block_id)).size); }
+function levelOf(subs) { const n = subs.filter((s) => s.status !== "draft").length; return n >= 16 ? 4 : n >= 10 ? 3 : n >= 5 ? 2 : n >= 2 ? 1 : 0; }
+const ME0 = () => H?.prog.find((p) => p.week_id === 0)?.data || {};
+const roleOf = () => ROLES.find((r) => r.k === ME0().role) || ROLES[0];
 function topbar(home = false) {
   const lv = H ? levelOf(H.subs) : 0;
   return `<header class="top"><div class="wrap">
     <a class="logo" href="#ana">${LOGO}<span>Dijital Sanatlar Atölyesi</span></a>
-    ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#atolyeler">Atölyeler</a><a href="#oyunlar">Oyunlar</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
-    <div class="me"><span>${esc(H?.me?.name || "")}</span><span class="lvl" title="Seviyen">${LEVELS[lv]}</span><button class="btn3" id="out">Çıkış</button></div>
+    ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#lablar">Lab'lar</a><a href="#atolyeler">Atölyeler</a><a href="#rozetler">Rozetler</a><a href="#oyunlar">Oyunlar</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
+    <div class="me"><canvas id="tAv" width="44" height="44" class="tav" aria-hidden="true"></canvas><span><b>${esc(H?.me?.name || "")}</b><br><span class="small" style="opacity:.8">${esc(roleOf().ad)}</span></span><span class="lvl" title="Seviyen">${LEVELS[lv]}</span><button class="btn3" id="out">Çıkış</button></div>
   </div></header>`;
 }
 function bindTop() {
   $("#out").onclick = async () => { await api("/api/logout", {}).catch(() => {}); TOKEN = null; store.set("dsa-token", null); location.hash = "#giris"; route(); };
   $("#askBtn").classList.remove("hide");
+  const av = $("#tAv"); if (av && ME0().avatar) drawAvatar(av, ME0().avatar);
 }
+/* ================================================================ roller ve rozetler */
+const ROLES = [
+  { k: "illustrator", ad: "Dijital İllüstratör", ikon: "🖌️", acik: "Hikâyeleri resimle anlatır, karakterler çizer." },
+  { k: "grafik", ad: "Grafik Tasarımcı", ikon: "🔤", acik: "Afiş, logo, kapak: mesajı yazı ve şekille güçlendirir." },
+  { k: "animator", ad: "Animasyon Sanatçısı", ikon: "🎬", acik: "Resimlere hareket ve hayat verir." },
+  { k: "piksel", ad: "Piksel Ustası", ikon: "👾", acik: "Kare kare çizer, oyun dünyaları kurar." },
+  { k: "gelenek", ad: "Geleneksel Sanatlar Ustası", ikon: "🏺", acik: "Ebru, çini, kilim ve tezhibi dijitalde yaşatır." },
+  { k: "oyun", ad: "Oyun Tasarımcısı", ikon: "🎲", acik: "Kurallar, karakterler ve adil oyunlar tasarlar." },
+];
+const BADGES = [
+  ["ilk", "🌟", "İlk Eser", "İlk eserini teslim et", (m, d) => d.works >= 1],
+  ["karakter", "🦸", "Karakter Yaratıcı", "Karakterini oluştur", (m) => !!m.avatar],
+  ["tasarim", "🎨", "Tasarım Stüdyosu", "Tasarım Stüdyosu'nda 3 eser yap", (m) => (m.atolye?.tasarim || 0) >= 3],
+  ["renk", "🌈", "Renk Büyücüsü", "Renk Lab'da bir palet kaydet", (m) => !!m.atolye?.renk],
+  ["piksel", "👾", "Piksel Ressamı", "Piksel Lab'da bir eser kaydet ya da Piksel oyununu bitir", (m) => !!m.atolye?.piksel || !!m.games?.piksel],
+  ["animasyon", "🎬", "Hareket Ustası", "Animasyon Lab'da bir animasyon kaydet", (m) => !!m.atolye?.animasyon],
+  ["storyboard", "🗂️", "Hikâye Planlayıcı", "Storyboard Lab'da 6 kare planla", (m) => !!m.atolye?.storyboard],
+  ["foto", "📷", "Göz Ustası", "Fotoğraf Lab'da bir fotoğraf düzenle", (m) => !!m.atolye?.foto],
+  ["kinetik", "🔤", "Kelime Dansçısı", "Kinetik Yazı Lab'da bir eser kaydet", (m) => !!m.atolye?.kinetik],
+  ["oyunkart", "🎲", "Oyun Tasarımcısı", "Kendi oyununu tasarla (Maarifin Kalbinde Oyun)", (m) => !!m.atolye?.oyunkart],
+  ["ebru", "💧", "Ebruzen", "Ebru Teknesi'nde bir eser kaydet", (m) => !!m.atolye?.ebru],
+  ["cini", "🏺", "Çinici", "Çini Atölyesi'nde bir karo kaydet", (m) => !!m.atolye?.cini],
+  ["kilim", "🧶", "Dokumacı", "Kilim Tezgâhı'nda bir kilim kaydet", (m) => !!m.atolye?.kilim],
+  ["tezhip", "✨", "Müzehhip", "Tezhip Masası'nda bir şemse kaydet", (m) => !!m.atolye?.tezhip],
+  ["dort", "👑", "Dört Sanatın Ustası", "Ebru, çini, kilim ve tezhibin hepsini yap", (m) => ["ebru", "cini", "kilim", "tezhip"].every((k) => m.atolye?.[k])],
+  ["oyuncu", "🕹️", "Oyun Kâşifi", "3 farklı oyunu bitir", (m) => Object.keys(m.games || {}).length >= 3],
+  ["bilgi", "💡", "Bilgi Kâşifi", "5 \"Biliyor muydun?\" bilgisini oku", (m) => (m.facts || 0) >= 5],
+  ["onay", "✅", "Onaylı Sanatçı", "Öğretmeninden 3 onay al", (m, d) => d.approved >= 3],
+  ["usta", "🏅", "Usta", "10 eser teslim et", (m, d) => d.works >= 10],
+];
+function badgeState() { const m = ME0(); const d = { works: (H?.subs || []).filter((s) => s.status !== "draft").length, approved: (H?.subs || []).filter((s) => s.status === "approved").length }; return BADGES.map(([k, ic, ad, nasil, f]) => ({ k, ic, ad, nasil, on: !!f(m, d) })); }
 
 /* ================================================================ rozetler (oyunlardan) */
-function badges(prog) {
+function badges() { return badgeState().filter((b) => b.on).map((b) => b.ad); }
+function badgesOld(prog) {
   const g = prog.find((p) => p.week_id === 0)?.data?.games || {};
   const b = [];
   if (g.simetri) b.push("Simetri Ustası");
@@ -141,16 +180,17 @@ async function saveGame(key, result, weekId, blockId) {
 }
 
 // Atölye eserini kaydet: görseli yükle, öğretmene teslim et, ilerlemeye işle
-async function saveWork(canvas, meta, weekId, blockId) {
+async function saveWork(canvas, meta, weekId, blockId, labBlock = false) {
   let q = 0.9, data = canvas.toDataURL("image/jpeg", q).split(",")[1];
   while (data.length > 1_300_000 && q > 0.4) { q -= 0.12; data = canvas.toDataURL("image/jpeg", q).split(",")[1]; }
   const up = await api("/api/upload", { mime: "image/jpeg", data, name: meta.atolye + ".jpg" });
   const bid = "atolye-" + meta.atolye + "-" + Date.now().toString(36);
-  await api("/api/submission", { weekId: 0, blockId: bid, data: { eser: up.ref, ad: meta.ad, not: meta.not, atolye: ATOLYE.find((a) => a.key === meta.atolye)?.ad || meta.atolye }, submit: true });
+  const nm = ATOLYE.find((a) => a.key === meta.atolye)?.ad || LABS.find((a) => a.key === meta.atolye)?.ad || meta.atolye;
+  await api("/api/submission", { weekId: weekId && labBlock ? weekId : 0, blockId: weekId && labBlock ? blockId : bid, data: { eser: up.ref, ad: meta.ad, not: meta.not, atolye: nm }, submit: true });
   const g0 = H?.prog.find((p) => p.week_id === 0); const at = { ...(g0?.data?.atolye || {}) }; at[meta.atolye] = (at[meta.atolye] || 0) + 1;
   if (g0) g0.data.atolye = at; else H?.prog.push({ week_id: 0, data: { atolye: at } });
   await api("/api/progress", { weekId: 0, data: { atolye: at } }).catch(() => {});
-  if (weekId) await api("/api/progress", { weekId, data: { ["atolye_" + blockId]: up.ref } }).catch(() => {});
+  if (weekId && !labBlock) await api("/api/progress", { weekId, data: { ["atolye_" + blockId]: up.ref } }).catch(() => {});
   event("atolye", meta.atolye, weekId || null);
   confetti(); toast("Eserin kaydedildi ve öğretmenine gönderildi. Harika iş!");
   return up.ref;
@@ -169,9 +209,9 @@ async function renderHome() {
   const lv = levelOf(H.subs);
   app.innerHTML = topbar(true) + `<main class="wrap">
   <section class="hello">
-    <div><h1>Merhaba ${esc(String(H.me.name).split(" ")[0])}!</h1>
+    <div><div class="herome"><a href="#karakterim" title="Karakterini değiştir"><canvas id="heroAv" width="150" height="150"></canvas></a><div><span class="pill" style="background:var(--gold)">${roleOf().ikon} ${esc(roleOf().ad)}</span><h1 style="margin:6px 0">Merhaba ${esc(String(H.me.name).split(" ")[0])}!</h1></div></div>
       <p>Bugün yeni bir şey üretmeye hazır mısın? Seviyen: <b style="color:var(--gold)">${LEVELS[lv]}</b>. ${lv < 4 ? "Görevleri teslim ettikçe yükseleceksin." : "Atölyenin imzalı ustasısın!"}</p>
-      <div>${bd.length ? bd.map((b) => `<span class="badge">★ ${esc(b)}</span>`).join("") : `<span class="small" style="color:#cfc8f5">Oyun Köşesi'nde oynadıkça rozet toplayacaksın.</span>`}</div>
+      <div>${badgeState().filter((b) => b.on).map((b) => `<span class="badge">${b.ic} ${esc(b.ad)}</span>`).join("") || `<span class="small" style="color:#cfc8f5">Eser yaptıkça rozet toplayacaksın. Aşağıdaki Rozetler bölümüne bak!</span>`}</div>
     </div>
     ${next ? `<div class="now" id="nowCard" style="--c:${esc(next.color)}"><span class="pill" style="background:rgba(255,255,255,.25);color:#fff">Şimdi sırada · ${esc(next.date_label || "")}</span><h3>${esc(next.title)}</h3><p>${esc(next.subtitle || "")}</p>
       <div class="bar" style="background:rgba(255,255,255,.3);margin:10px 0"><i style="width:${pct(next)}%"></i></div>
@@ -188,6 +228,12 @@ async function renderHome() {
       <div class="bar" style="margin-top:auto"><i style="width:${p}%"></i></div><span class="small">${p >= 100 ? "Tamamlandı ✓" : p ? "%" + p + " tamam" : "Henüz başlamadın"}</span></div></a>`; }).join("")}</div></section>
 
   ${H.subs.some((s) => !/^atolye-/.test(s.block_id)) ? `<section class="sec" id="teslimler"><h2>Teslimlerim</h2><p class="sub">Öğretmeninin notları burada görünür.</p><div class="sublist">${H.subs.filter((s) => !/^atolye-/.test(s.block_id)).map((s) => `<div class="sub-i"><div><b>${esc(s.title || "Hafta")}</b> · <span class="small muted">${esc(s.block_id)}</span></div>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`).join("")}</div></section>` : ""}
+
+  <section class="sec" id="lablar"><h2>Lab'lar</h2><p class="sub">Ürünlerini burada, panelin içinde yap: afiş, kart, karakter, animasyon, piksel sanatı… Kaydettiğin her eser öğretmenine gider ve portfolyona eklenir.</p>
+    <div class="grid labgrid">${LABS.map((a) => `<a class="labcard" href="#lab-${a.key}" style="--c:${a.renk};text-decoration:none"><span class="lic">${a.ikon}</span><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="go">Lab'a gir →</span></a>`).join("")}</div></section>
+
+  <section class="sec" id="rozetler"><h2>Rozet vitrinim</h2><p class="sub">${badgeState().filter((b) => b.on).length} / ${BADGES.length} rozet. Kilitli rozetlerin altında nasıl kazanacağın yazıyor.</p>
+    <div class="badges">${badgeState().map((b) => `<div class="bdg ${b.on ? "on" : ""}"><span class="bic">${b.on ? b.ic : "🔒"}</span><b>${esc(b.ad)}</b><span class="small">${esc(b.nasil)}</span></div>`).join("")}</div></section>
 
   <section class="sec" id="atolyeler"><h2>Sanat Atölyeleri</h2><p class="sub">Geleneksel sanatları bilgisayarda gerçekten yap: ebru teknesi, çini karosu, kilim tezgâhı, tezhip masası. Bitirdiğin eser öğretmenine gider.</p>
     <div class="grid">${ATOLYE.map((a) => `<a class="atcard" href="#atolye-${a.key}" style="--c:${a.renk};text-decoration:none"><canvas data-atp="${a.key}" width="360" height="200" aria-hidden="true"></canvas><div class="in"><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="small" style="opacity:.8">${esc(a.ipucu)}</span><span class="go">Atölyeye gir →</span></div></a>`).join("")}</div>
@@ -213,10 +259,11 @@ async function renderHome() {
   bindTop();
   $$("canvas[data-art]").forEach((c) => paint(c, c.dataset.art, +c.dataset.seed));
   $$("canvas[data-atp]").forEach((c) => atPreview(c, c.dataset.atp));
+  const hv = $("#heroAv"); if (hv) { const av = ME0().avatar || {}; let t0 = performance.now(); const lp = () => { if (!document.body.contains(hv)) return; drawAvatar(hv, av, (performance.now() - t0) / 1000); requestAnimationFrame(lp); }; lp(); }
   const anchor = location.hash.slice(1);
-  if (["haftalar", "atolyeler", "oyunlar", "galeri", "ders", "tebrik", "teslimler", "sorular"].includes(anchor)) $("#" + anchor)?.scrollIntoView();
+  if (["haftalar", "lablar", "rozetler", "atolyeler", "oyunlar", "galeri", "ders", "tebrik", "teslimler", "sorular"].includes(anchor)) $("#" + anchor)?.scrollIntoView();
   setAskCtx(["giris", "teslim", "ders", "oyun"]);
-  if (!H.me.tour_done) setTimeout(tour, 600);
+  if (!H.me.tour_done || !ME0().avatar) return renderOnboard();
   startFacts();
 }
 const roadIcon = (t) => { const m = [[/motif|kilim/i, "🧶"], [/sahne|tiyatro/i, "🎭"], [/telif|etik/i, "⚖️"], [/canva|nedir/i, "💻"], [/renk|ilke/i, "🎨"], [/tipograf|afiş/i, "🔤"], [/kart|gün/i, "💌"], [/farkındalık|sosyal/i, "📣"], [/ayra/i, "🔖"], [/yapay/i, "🤖"], [/motif|kilim/i, "🧶"], [/sergi/i, "🖼️"], [/storyboard|animasyon/i, "🎬"], [/logo|kampanya/i, "⭐"], [/sahne|tiyatro/i, "🎭"], [/piksel/i, "👾"], [/müze|sanatçı/i, "🏛️"], [/telif|etik/i, "⚖️"], [/minyatür/i, "🖌️"]]; return (m.find(([r]) => r.test(t)) || [0, "✨"])[1]; };
@@ -372,6 +419,21 @@ const BLOCK = {
     return done;
   },
 
+  lab(el, b, C) {
+    const a = LABS.find((x) => x.key === b.lab); if (!a) return;
+    const sub = C.SUB[b.id]; C.tags.add("atolye");
+    const done = () => !!(C.SUB[b.id] && C.SUB[b.id].status !== "draft");
+    const show = () => { const s = C.SUB[b.id]; return s ? `<div class="labdone">${s.data?.eser ? `<img src="/img/${esc(s.data.eser)}" alt="">` : ""}<div><b>Teslim ettiğin eser:</b> ${esc(s.data?.ad || "")}<br>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}<p class="small muted">İstersen yeniden yapıp tekrar teslim edebilirsin; yenisi eskisinin yerine geçer.</p></div></div>` : ""; };
+    el.innerHTML = `<div class="card labblk" style="border-top:10px solid ${a.renk}"><span class="pill" style="background:${a.renk};color:#fff">${a.ikon} ${esc(a.ad)}${b.preset && PRESETS[b.preset] ? " · " + esc(PRESETS[b.preset].ad) : ""}</span><h3 style="margin:8px 0 4px">${esc(b.h || a.ad)}</h3><p style="margin:0 0 6px">${b.brief || esc(a.kisa)}</p><div id="ld${b.id}">${show()}</div>
+      <button class="btn" id="lo${b.id}" style="margin-top:10px">${sub ? "Lab'ı yeniden aç" : "Lab'ı aç ve üret"}</button><div id="lm${b.id}"></div></div>`;
+    $("#lo" + b.id, el).onclick = (e) => {
+      e.target.remove();
+      LAB_FN[b.lab]($("#lm" + b.id, el), { preset: b.preset, brief: b.brief, save: async (cv, meta) => { await saveWork(cv, meta, C.id, b.id, true); const W2 = await api("/api/week/" + C.id); W2.subs.forEach((s) => C.SUB[s.block_id] = s); $("#ld" + b.id, el).innerHTML = show(); C.update(); } });
+      event("lab_open", b.lab, C.id);
+    };
+    return done;
+  },
+
   task(el, b, C) {
     const sub = C.SUB[b.id] || { data: {}, status: "draft" }; const data = { ...(sub.data || {}) };
     const steps = STEPS[b.steps] || []; const sk = "steps_" + b.id; const chk = C.P[sk] || {};
@@ -473,6 +535,62 @@ async function renderGame(key) {
   bindTop(); setAskCtx(["oyun", "teslim"]);
   event("game_open", key);
   GAME_FN[key]($("#gbox"), async (res) => { await saveGame(key, res); H = await api("/api/home"); });
+}
+
+/* ================================================================ lab sayfası */
+async function renderLab(key) {
+  H = await api("/api/home");
+  const a = LABS.find((x) => x.key === key); if (!a) { location.hash = "#lablar"; return; }
+  const mine = () => myWorks().filter((s) => s.data.atolye === a.ad);
+  app.innerHTML = topbar() + `<main class="wrap wide"><section class="whead" style="--c:${a.renk}"><a href="#lablar" style="color:#cfc8f5">← Lab'lar</a><h1>${a.ikon} ${esc(a.ad)}</h1><p style="color:#e3defc;font-size:18px;margin:0">${esc(a.kisa)}</p>
+    <div class="row" style="margin-top:10px">${LABS.filter((x) => x.key !== key).map((x) => `<a class="btn3" href="#lab-${x.key}" style="text-decoration:none">${x.ikon} ${esc(x.ad)}</a>`).join("")}</div></section>
+    <div class="card" id="abox"></div><div id="amine" class="sec"></div></main><footer>Eserlerin yalnızca öğretmenine görünür.</footer>`;
+  bindTop(); setAskCtx(["atolye", "oyun"]); event("lab_open", key);
+  const showMine = () => { const m = mine(); $("#amine").innerHTML = m.length ? `<h2>Bu lab'daki eserlerim</h2>${workGrid(m)}` : ""; };
+  showMine();
+  LAB_FN[key]($("#abox"), { save: async (cv, meta) => { await saveWork(cv, meta); H = await api("/api/home"); showMine(); } });
+}
+
+/* ================================================================ ilk giriş: ders tanıtımı → konular → karakter → rol */
+async function renderOnboard(edit = false) {
+  if (!H) H = await api("/api/home");
+  const av = { govde: "yuvarlak", goz: "iri", agiz: "gulus", bas: "sac", aksesuar: "yok", desen: "duz", c1: "#ff8a3d", c2: "#3b6fd8", ...(ME0().avatar || {}) };
+  let role = ME0().role || "", step = edit ? 2 : 0, raf = 0;
+  const months = {}; YEAR_WEEKS.forEach((w) => { const m = (w.date_label.match(/(Eylül|Ekim|Kasım|Aralık|Ocak|Şubat|Mart|Nisan|Mayıs|Haziran)/g) || ["?"]).pop(); (months[m] ||= []).push(w); });
+  const OPT = { govde: [["yuvarlak", "Yuvarlak"], ["kare", "Kare"], ["uzun", "Uzun"], ["damla", "Damla"], ["yildiz", "Yıldız"]], goz: [["iri", "İri"], ["nokta", "Nokta"], ["mutlu", "Gülen"], ["kararli", "Kararlı"], ["gozluk", "Gözlüklü"], ["tek", "Tek göz"]], agiz: [["gulus", "Gülüş"], ["kocaman", "Kocaman"], ["dil", "Dil"], ["sasir", "Şaşkın"], ["disli", "Dişli"]], bas: [["sac", "Saç"], ["kulak", "Kedi kulağı"], ["anten", "Anten"], ["tac", "Taç"], ["sapka", "Şapka"], ["boynuz", "Koçboynuzu"], ["yok", "Yok"]], aksesuar: [["yok", "Yok"], ["pelerin", "Pelerin"], ["firca", "Sihirli fırça"], ["kalkan", "Kilim kalkan"], ["kanat", "Kanat"]], desen: [["duz", "Düz"], ["cizgili", "Çizgili"], ["noktali", "Puantiyeli"], ["kilim", "Kilim motifli"]] };
+  const C1 = ["#ff8a3d", "#3b6fd8", "#3da35d", "#a98bff", "#e8455b", "#13b5a8", "#ffc83d", "#f2c48d"], C2 = ["#3b6fd8", "#ffc83d", "#1b1536", "#ffffff", "#e8455b", "#3da35d"];
+  const draw = () => {
+    cancelAnimationFrame(raf);
+    const dots = `<div class="obdots">${["Ders", "Konular", "Karakter", "Rol"].map((t, i) => `<span class="${i === step ? "on" : i < step ? "ok" : ""}">${i + 1}. ${t}</span>`).join("")}</div>`;
+    let body = "";
+    if (step === 0) body = `<h1>Dijital Sanatlar Atölyesi'ne hoş geldin!</h1><p class="lead">Dijital Sanatlar, sanatı bilgisayarla buluşturan bir derstir. Burada geleneksel sanatlarımızı tanıyacak, bilgisayarda afiş, karakter, animasyon ve oyun tasarlayacak, eserlerinle bir sergi açacaksın.</p>
+      <h3>Bu dersin amacı</h3><div class="goals">${HEDEFLER.map((g, i) => `<div class="goal" style="--c:${["#ff3d8b", "#33e1ff", "#ffc83d", "#7cf29c", "#a98bff"][i]};animation-delay:${i * 0.12}s"><span class="gic">${["🏺", "🧑‍🎨", "🎭", "📣", "🌈"][i]}</span><span>${esc(g)}</span></div>`).join("")}</div>
+      <div class="box" style="margin-top:16px"><b>Not kaygısı yok!</b> Deniyoruz, yanılıyoruz, yeniden yapıyoruz. Ürettikçe rozet kazanır, Çırak'tan Usta'ya yükselirsin.</div>`;
+    else if (step === 1) body = `<h1>Bu yıl neler yapacağız?</h1><p class="lead">37 haftalık yolculuğumuz. Her ay yeni bir konu, yeni bir lab!</p><div class="obmonths">${Object.entries(months).map(([m, ws], i) => `<div class="obm" style="animation-delay:${i * 0.07}s"><h4>${m}</h4><ul>${ws.map((w) => `<li><span>${roadIcon(w.title)}</span>${esc(w.title)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+    else if (step === 2) body = `<h1>Kendi karakterini yarat!</h1><p class="lead">Bu karakter atölyede seni temsil edecek. Sonra istediğin zaman değiştirebilirsin.</p>
+      <div class="obchar"><canvas id="obAv" width="340" height="340"></canvas><div>${Object.entries(OPT).map(([k, o]) => `<h4>${{ govde: "Gövde", goz: "Gözler", agiz: "Ağız", bas: "Baş", aksesuar: "Aksesuar", desen: "Desen" }[k]}</h4><div class="seg">${o.map(([v, t]) => `<button data-ok="${k}" data-ov="${v}" class="${av[k] === v ? "on" : ""}">${t}</button>`).join("")}</div>`).join("")}
+      <h4>Renkler</h4><div class="pal">${C1.map((c) => `<button data-c1="${c}" style="background:${c}" class="${av.c1 === c ? "on" : ""}" aria-label="renk"></button>`).join("")}</div><div class="pal" style="margin-top:6px">${C2.map((c) => `<button data-c2="${c}" style="background:${c}" class="${av.c2 === c ? "on" : ""}" aria-label="ikinci renk"></button>`).join("")}</div></div></div>`;
+    else body = `<h1>Hangi dijital sanatçı olacaksın?</h1><p class="lead">Bir rol seç. Bütün lab'ları yine kullanacaksın; rolün senin uzmanlık alanın olacak. Eser yaptıkça rozet kazanıp Çırak → Kalfa → Usta olacaksın.</p>
+      <div class="roles">${ROLES.map((r) => `<button class="role ${role === r.k ? "on" : ""}" data-role="${r.k}"><span class="ric">${r.ikon}</span><b>${esc(r.ad)}</b><span class="small">${esc(r.acik)}</span></button>`).join("")}</div>`;
+    app.innerHTML = `<main class="wrap ob">${dots}<div class="card obcard">${body}<div class="row" style="justify-content:space-between;margin-top:18px">${step && !(edit && step === 2) ? `<button class="btn2" id="obB">← Geri</button>` : "<span></span>"}<button class="btn" id="obN">${step === 3 ? "Atölyeye gir! 🚀" : "İleri →"}</button></div></div></main>`;
+    $("#askBtn").classList.add("hide");
+    if (step === 2) { const cv = $("#obAv"); let t0 = performance.now(); const lp = () => { if (!document.body.contains(cv)) return; drawAvatar(cv, av, (performance.now() - t0) / 1000); raf = requestAnimationFrame(lp); }; lp();
+      $$("[data-ok]").forEach((b) => b.onclick = () => { av[b.dataset.ok] = b.dataset.ov; $$(`[data-ok="${b.dataset.ok}"]`).forEach((x) => x.classList.toggle("on", x === b)); });
+      $$("[data-c1]").forEach((b) => b.onclick = () => { av.c1 = b.dataset.c1; $$("[data-c1]").forEach((x) => x.classList.toggle("on", x === b)); });
+      $$("[data-c2]").forEach((b) => b.onclick = () => { av.c2 = b.dataset.c2; $$("[data-c2]").forEach((x) => x.classList.toggle("on", x === b)); }); }
+    if (step === 3) $$("[data-role]").forEach((b) => b.onclick = () => { role = b.dataset.role; $$("[data-role]").forEach((x) => x.classList.toggle("on", x === b)); });
+    $("#obB") && ($("#obB").onclick = () => { step--; draw(); });
+    $("#obN").onclick = async () => {
+      if (step === 3 && !role) return toast("Bir rol seç.");
+      if (step < 3 && !(edit && step === 2)) { step++; draw(); return; }
+      const data = { avatar: av, ...(role ? { role } : {}) };
+      const g0 = H.prog.find((p) => p.week_id === 0); if (g0) Object.assign(g0.data, data); else H.prog.push({ week_id: 0, data });
+      await api("/api/progress", { weekId: 0, data }).catch(() => {});
+      if (!H.me.tour_done) { await api("/api/tour-done", {}).catch(() => {}); H.me.tour_done = 1; }
+      confetti(); toast(edit ? "Karakterin güncellendi!" : "Rozet kazandın: Karakter Yaratıcı 🦸"); location.hash = "#ana"; route();
+    };
+  };
+  draw();
 }
 
 /* ================================================================ atölye sayfası */

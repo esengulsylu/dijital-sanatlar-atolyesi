@@ -261,3 +261,70 @@ a.btn3{display:inline-block;padding:7px 14px;border-radius:12px;font-weight:700;
 @keyframes pulse{70%{box-shadow:0 0 0 18px rgba(255,200,61,0)}100%{box-shadow:0 0 0 0 rgba(255,200,61,0)}}
 @media(max-width:760px){.lesson.wide{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:1fr 1fr}}
 .stations{overflow:hidden;padding:4px 2px 8px}
+
+/* ---------- Lab'lar */
+.labgrid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.labcard{background:#fff;color:var(--ink);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:6px;border-bottom:8px solid var(--c);box-shadow:0 12px 30px rgba(0,0,0,.28);transition:transform .15s}
+.labcard:hover{transform:translateY(-4px) rotate(.4deg)}
+.labcard .lic{font-size:40px;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,#fff)}
+.labcard strong{font-family:"Baloo 2";font-size:23px;color:var(--c)}
+.labcard .go{margin-top:auto;font-weight:800;color:var(--c)}
+.lab-brief{background:#fff3c4;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14.5px}
+.labdone{display:flex;gap:12px;align-items:flex-start;background:#f5f1ff;border-radius:14px;padding:10px;margin-top:8px}
+.labdone img{width:120px;height:120px;object-fit:contain;background:#fff;border-radius:10px}
+.tlist{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.tlist button{border:2px solid #e4def7;background:#fff;border-radius:10px;padding:5px 8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink);min-height:36px}
+.tlist button:hover{border-color:var(--c)}
+.tlist.emo button{font-size:20px;padding:2px 6px}
+.atl-side details{background:#faf8ff;border-radius:12px;padding:6px 10px}
+.atl-side details summary{font-weight:800;cursor:pointer}
+.atl-side select,.atl-side input[type=text],.atl-side input:not([type]),.atl-side textarea{width:100%}
+.selbox{background:#f5f1ff;border-radius:14px;padding:10px;margin-top:8px}
+.selbox textarea{width:100%}
+.kprev{border-radius:12px;padding:16px;font:800 22px "Baloo 2";text-align:center;margin:6px 0}
+.pxprev{display:flex;align-items:center;gap:10px;margin-top:8px}
+.pxprev canvas{width:96px;height:96px;image-rendering:pixelated;border-radius:8px;border:2px solid #e4def7;background:#fff}
+.frstrip{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.frstrip button{border:3px solid transparent;border-radius:8px;padding:0;background:#fffdf6;cursor:pointer;position:relative;flex:0 0 auto}
+.frstrip button.on{border-color:var(--c)}
+.frstrip img{width:72px;height:48px;display:block}
+.frstrip span{position:absolute;left:3px;top:0;font-size:11px;font-weight:800}
+.sb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sbc{background:#fff;border-radius:14px;padding:8px;border:3px solid #e4def7;display:flex;flex-direction:column;gap:6px}
+.sbc.on{border-color:var(--c)}
+.sbc canvas{width:100%;height:auto;border:2px solid #1b1536;border-radius:6px;touch-action:none;background:#fff}
+.sbh{display:flex;justify-content:space-between;font-size:13px}
+.sbc textarea,.sbc input{width:100%;font-size:13px}
+@media(max-width:900px){.sb{grid-template-columns:1fr 1fr}}
+/* avatar, rozet, roller */
+.tav{width:40px;height:40px;border-radius:50%;background:linear-gradient(160deg,#2a1f5c,#5b3fa0)}
+.herome{display:flex;align-items:center;gap:16px}
+.herome canvas{width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#5b3fa0,#2a1f5c);box-shadow:0 0 0 5px rgba(255,255,255,.2)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.bdg{background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.25);border-radius:18px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;color:#cfc8f5}
+.bdg .bic{font-size:38px;filter:grayscale(1);opacity:.6}
+.bdg.on{background:#fff;color:var(--ink);border:0;box-shadow:0 10px 24px rgba(0,0,0,.3);animation:pop .5s both}
+.bdg.on .bic{filter:none;opacity:1;animation:bob 2.6s ease-in-out infinite}
+.ob{padding-top:30px}
+.obcard{max-width:1100px;margin:0 auto}
+.obcard h1{color:var(--ink);font-size:38px;margin:0 0 8px}
+.obcard .lead{font-size:19px}
+.obcard .goal{color:var(--ink)}
+.obdots{display:flex;gap:8px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+.obdots span{background:rgba(255,255,255,.12);color:#cfc8f5;border-radius:99px;padding:6px 14px;font-weight:800}
+.obdots span.on{background:var(--gold);color:#1b1536}
+.obdots span.ok{background:#2fb36b;color:#fff}
+.obmonths{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.obm{background:#f5f1ff;border-radius:16px;padding:10px 14px;animation:pop .5s both}
+.obm h4{margin:0 0 6px;color:#6b45d8;font-size:18px}
+.obm ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:5px;font-size:14px}
+.obm li{display:flex;gap:6px}
+.obchar{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
+.obchar canvas{width:100%;border-radius:24px;background:radial-gradient(circle at 50% 40%,#5b3fa0,#2a1f5c)}
+.obchar h4{margin:10px 0 4px}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.role{border:3px solid #e4def7;background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;cursor:pointer;font:inherit;color:var(--ink)}
+.role .ric{font-size:46px}
+.role b{font-size:18px}
+.role.on{border-color:var(--pink);box-shadow:0 0 0 4px rgba(255,61,139,.25);transform:translateY(-3px)}
+@media(max-width:760px){.obchar{grid-template-columns:1fr}}

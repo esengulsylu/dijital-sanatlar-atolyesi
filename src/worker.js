@@ -69,6 +69,7 @@ async function ensureSchema(env) {
     DEFAULT_WALL.forEach((w, i) => st.push(env.DB.prepare("INSERT INTO wall (ord, title, text, created_at) VALUES (?,?,?,?)").bind(i + 1, w.title, w.text, t)));
     st.push(env.DB.prepare("INSERT INTO settings (key, value) VALUES ('seeded','1')"));
     st.push(env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('atolye_v1','1')"));
+    st.push(env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('reset_v2','1')"));
     await env.DB.batch(st);
   }
   // Var olan haftalara sanat atölyelerini bir kez ekle (Görev 1: çini + kilim, Görev 2: ebru + tezhip)
@@ -86,6 +87,15 @@ async function ensureSchema(env) {
       st.push(env.DB.prepare("UPDATE weeks SET blocks=?, updated_at=? WHERE id=?").bind(JSON.stringify(bl), now(), r.id));
     }
     st.push(env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('atolye_v1','1')"));
+    await env.DB.batch(st);
+  }
+  // v2: yeni yıllık plan (37 hafta) + bütün öğrenci verilerinin bir kez sıfırlanması (öğretmen isteğiyle)
+  const v2 = await env.DB.prepare("SELECT value FROM settings WHERE key='reset_v2'").first();
+  if (!v2) {
+    const t = now();
+    const st = ["DELETE FROM sessions WHERE role='student'", "DELETE FROM progress", "DELETE FROM submissions", "DELETE FROM tests", "DELETE FROM events", "DELETE FROM questions", "DELETE FROM assets WHERE owner<>'t'", "DELETE FROM students", "DELETE FROM weeks"].map((q) => env.DB.prepare(q));
+    DEFAULT_WEEKS.forEach((w, i) => st.push(env.DB.prepare("INSERT INTO weeks (ord, title, subtitle, color, date_label, blocks, published, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(i + 1, w.title, w.subtitle, w.color, w.date_label, JSON.stringify(w.blocks), w.published, t, t)));
+    st.push(env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('reset_v2', ?)").bind(String(t)));
     await env.DB.batch(st);
   }
   ready = true;

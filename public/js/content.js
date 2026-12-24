@@ -1,3 +1,4 @@
+import { YEAR_WEEKS } from "./weeks.js";
 // Dijital Sanatlar Atölyesi — içerik dosyası
 // Konular, dersler, test, asistan cevapları, kısa bilgiler ve varsayılan haftalar buradadır.
 // Worker (sunucu) ve tarayıcı aynı dosyayı kullanır.
@@ -349,81 +350,7 @@ export const DEFAULT_WALL = [
 ];
 
 /* ------------------------------------------------------------ Varsayılan haftalar (ilk açılışta yüklenir) */
-export const DEFAULT_WEEKS = [
-  { title: "Dijital Sanatlara Hoş Geldin", subtitle: "Dijital sanat nedir, hangi türleri var, kimler yapıyor?", color: "#a98bff", date_label: "Başlangıç", published: 1,
-    blocks: [
-      { id: "b1", t: "text", md: "Bu atölyede dijital sanatı **oynayarak ve üreterek** öğreneceğiz. Önce kısa derslere göz at, sonra mini kontrolü çöz ve piksel ressamı ol!" },
-      { id: "b2", t: "lessons", key: "intro" },
-      { id: "b3", t: "quiz", key: "intro" },
-      { id: "b4", t: "game", key: "simetri" },
-    ] },
-  { title: "Motifin Dili: Ön Test", subtitle: "Başlamadan önce ne bildiğini görelim", color: "#33e1ff", date_label: "21-25 Aralık", published: 1,
-    blocks: [
-      { id: "b1", t: "text", md: "Yeni projemize başlıyoruz: **Motifin Dili**. Anadolu Motif Müzesi (hayali bir müze) bizden bir koleksiyon istiyor! Önce 17 soruluk testi çöz. Bilmediğin sorular olması çok normal." },
-      { id: "b2", t: "test", key: "on" },
-    ] },
-  { title: "Görev 1: Motif Atlası", subtitle: "Kilim ve çini motifleri, simetrik karo", color: "#ff3d8b", date_label: "28 Aralık-1 Ocak", published: 1,
-    blocks: [
-      { id: "b1", t: "brief", level: "Çırak", text: "Koleksiyonumuzda kullanılacak motiflerin bir atlasını ve bu motiflerle tekrar eden bir karo deseni istiyoruz." },
-      { id: "b2", t: "lessons", key: "g1" },
-      { id: "b3", t: "quiz", key: "g1" },
-      { id: "b4", t: "game", key: "motif" },
-      { id: "a1", t: "atolye", key: "cini" },
-      { id: "a2", t: "atolye", key: "kilim" },
-      { id: "t1", t: "task", title: "Teslim: Motif Atlası ve Karo", steps: "g1", challenge: "g1",
-        fields: [
-          { k: "motif", type: "choice", label: "Karonda hangi motifi kullandın?", options: ["Elibelinde", "Koçboynuzu", "Nazarlık (Göz)", "Hayat Ağacı", "Su Yolu", "Lale"] },
-          { k: "neden", type: "long", label: "Bu motifi neden seçtin?" },
-          { k: "canva", type: "canva", label: "Canva paylaşım bağlantın" },
-          { k: "dosya", type: "image", label: "Karonun PNG dosyası" },
-        ] },
-    ] },
-  { title: "Görev 2: Ebru ve Tezhip", subtitle: "Ebru zeminli, tezhipli kapak", color: "#ffc83d", date_label: "4-8 Ocak", published: 0,
-    blocks: [
-      { id: "b1", t: "brief", level: "Kalfa", text: "Atlasınızın kapağı bir el yazması gibi görünsün: ebru zeminli, tezhipli bir başlık sayfası istiyoruz." },
-      { id: "b2", t: "lessons", key: "g2" },
-      { id: "b3", t: "quiz", key: "g2" },
-      { id: "b4", t: "game", key: "ebru" },
-      { id: "a1", t: "atolye", key: "ebru" },
-      { id: "a2", t: "atolye", key: "tezhip" },
-      { id: "t2", t: "task", title: "Teslim: Tezhipli Kapak", steps: "g2", challenge: "g2",
-        fields: [
-          { k: "araclar", type: "text", label: "Ebru ustası hangi araçları kullanıyor? Üç tane yaz." },
-          { k: "canva", type: "canva", label: "Canva paylaşım bağlantın" },
-          { k: "dosya", type: "image", label: "Kapağının PNG dosyası" },
-        ] },
-    ] },
-  { title: "Görev 3: Hak Afişi", subtitle: "Bir çocuk hakkını motiflerin diliyle anlat", color: "#7cf29c", date_label: "11-15 Ocak", published: 0,
-    blocks: [
-      { id: "b1", t: "brief", level: "Usta", text: "Koleksiyonun ana parçası bir afiş olacak. Çocuk haklarından birini, motiflerin diliyle anlatın." },
-      { id: "b2", t: "lessons", key: "g3" },
-      { id: "b3", t: "quiz", key: "g3" },
-      { id: "b4", t: "game", key: "afis" },
-      { id: "t3", t: "task", title: "Teslim: Hak Afişi", steps: "g3", challenge: "g3",
-        fields: [
-          { k: "hak", type: "choice", label: "Seçtiğin hak", options: HAKLAR },
-          { k: "motif", type: "text", label: "Kullandığın motif ve nedeni (bir cümle)" },
-          { k: "slogan", type: "text", label: "Sloganın (en fazla 7 kelime)" },
-          { k: "arkadas", type: "text", label: "Arkadaş testi: Arkadaşın afişin ne anlattığını söyledi?" },
-          { k: "canva", type: "canva", label: "Canva paylaşım bağlantın" },
-          { k: "dosya", type: "image", label: "Afişinin PNG dosyası" },
-        ] },
-    ] },
-  { title: "Final: Sergi Kataloğu ve Son Test", subtitle: "Kataloğunu imzala, deneyimini anlat", color: "#ff8a3d", date_label: "18-22 Ocak", published: 0,
-    blocks: [
-      { id: "b1", t: "brief", level: "İmzalı Usta", text: "Sergimiz açılıyor! Her usta kendi kataloğunu hazırlayıp imzalasın." },
-      { id: "t4", t: "task", title: "Teslim: Sergi Kataloğu", steps: "fn", challenge: "fn",
-        fields: [
-          ...NOTE.map((q, i) => ({ k: "not" + (i + 1), type: "long", label: "Sanatçı notu: " + q })),
-          { k: "canva", type: "canva", label: "Kataloğunun Canva bağlantısı" },
-          { k: "dosya", type: "image", label: "Kapağının PNG dosyası" },
-        ] },
-      { id: "t5", t: "task", title: "Deneyimini anlat", fields: REFL.map((q, i) => ({ k: "y" + (i + 1), type: "long", label: q })) },
-      { id: "b4", t: "test", key: "son" },
-    ] },
-  { title: "Gecikmeli Test", subtitle: "Hatırladıklarını görelim", color: "#33e1ff", date_label: "Şubat", published: 0,
-    blocks: [{ id: "b1", t: "test", key: "gec" }] },
-];
+export const DEFAULT_WEEKS = YEAR_WEEKS;
 
 /* ------------------------------------------------------------ Oyun Köşesi */
 export const GAMES = [
