@@ -141,6 +141,7 @@ const BADGES = [
   ["storyboard", "🗂️", "Hikâye Planlayıcı", "Storyboard Lab'da 6 kare planla", (m) => !!m.atolye?.storyboard],
   ["foto", "📷", "Göz Ustası", "Fotoğraf Lab'da bir fotoğraf düzenle", (m) => !!m.atolye?.foto],
   ["kinetik", "🔤", "Kelime Dansçısı", "Kinetik Yazı Lab'da bir eser kaydet", (m) => !!m.atolye?.kinetik],
+  ["usta", "🖼️", "Sanatçı Gibi", "Sanatçı Gibi lab'ında bir eser kaydet", (m) => !!m.atolye?.usta],
   ["oyunkart", "🎲", "Oyun Tasarımcısı", "Kendi oyununu tasarla (Maarifin Kalbinde Oyun)", (m) => !!m.atolye?.oyunkart],
   ["ebru", "💧", "Ebruzen", "Ebru Teknesi'nde bir eser kaydet", (m) => !!m.atolye?.ebru],
   ["cini", "🏺", "Çinici", "Çini Atölyesi'nde bir karo kaydet", (m) => !!m.atolye?.cini],
@@ -456,7 +457,7 @@ const BLOCK = {
       <button class="btn" id="lo${b.id}" style="margin-top:10px">${sub ? "Lab'ı yeniden aç" : "Lab'ı aç ve üret"}</button><div id="lm${b.id}"></div></div>`;
     $("#lo" + b.id, el).onclick = (e) => {
       e.target.remove();
-      LAB_FN[b.lab]($("#lm" + b.id, el), { preset: b.preset, brief: b.brief, save: async (cv, meta) => { await saveWork(cv, meta, C.id, b.id, true); const W2 = await api("/api/week/" + C.id); W2.subs.forEach((s) => C.SUB[s.block_id] = s); $("#ld" + b.id, el).innerHTML = show(); C.update(); } });
+      LAB_FN[b.lab]($("#lm" + b.id, el), { preset: b.preset, mode: b.mode, brief: b.brief, save: async (cv, meta) => { await saveWork(cv, meta, C.id, b.id, true); const W2 = await api("/api/week/" + C.id); W2.subs.forEach((s) => C.SUB[s.block_id] = s); $("#ld" + b.id, el).innerHTML = show(); C.update(); } });
       event("lab_open", b.lab, C.id);
     };
     return done;

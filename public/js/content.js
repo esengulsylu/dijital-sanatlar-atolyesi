@@ -360,3 +360,12 @@ export const GAMES = [
   { key: "afis", ad: "Afiş Dedektifi", acik: "Hangi afiş bir bakışta anlaşılıyor?", renk: "#7cf29c" },
   { key: "piksel", ad: "Piksel Ressamı", acik: "Kareleri boyayarak piksel resmi yap.", renk: "#33e1ff" },
 ];
+
+/* "Sanatçı Gibi" lab görevleri: hafta sırası → görev */
+export const USTA_WEEKS = {
+  3: { mode: "mondrian", h: "Sanatçı gibi: Mondrian'la denge", brief: "Mondrian sadece çizgi ve üç ana renkle denge kurdu. Sen de kutuları bölüp boya; renkleri dengeli dağıt." },
+  5: { mode: "seurat", h: "Sanatçı gibi: Seurat'la noktalar", brief: "Sadece noktalarla bir meyve, ağaç ya da gün batımı yap. Yan yana farklı renk noktalar uzaktan nasıl görünüyor?" },
+  17: { mode: "opart", h: "Sanatçı gibi: Op Art göz yanılması", brief: "Çizgi ve dama desenleriyle hareket ediyormuş gibi görünen bir Op Art eseri yap." },
+  27: { mode: "kandinsky", h: "Sanatçı gibi: Kandinsky'nin şarkı söyleyen şekilleri", brief: "Şekillerle bir resim yap ve çal. Resmin neşeli mi, hüzünlü mü bir şarkıya dönüştü?" },
+  32: { mode: "mondrian", h: "Sanal müze sonrası: Sanatçı gibi", brief: "Müzede gördüğün bir eserden ilham al; 4 sanatçıdan birinin yöntemiyle kendi yorumunu yap." },
+};

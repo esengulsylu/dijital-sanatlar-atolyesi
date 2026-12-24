@@ -8,6 +8,7 @@ const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export const LABS = [
+  { key: "usta", ad: "Sanatçı Gibi", renk: "#d7261e", kisa: "Kandinsky gibi şekillere şarkı söylet, Mondrian gibi böl, Seurat gibi nokta koy, Op Art ile gözü yanılt!", ikon: "🖼️" },
   { key: "tasarim", ad: "Tasarım Stüdyosu", renk: "#ff3d8b", kisa: "Afiş, kart, ayraç, logo, kitap kapağı, infografik… Yazı, şekil, motif ve resimle tasarla.", ikon: "🎨" },
   { key: "renk", ad: "Renk Lab", renk: "#ffc83d", kisa: "Renk çemberinde uyumlu paletini bul, okunurluğu (kontrast) ölç.", ikon: "🌈" },
   { key: "piksel", ad: "Piksel Lab", renk: "#33e1ff", kisa: "Kare kare çiz, karelerden kısa bir hareket (sprite) yap.", ikon: "👾" },
@@ -58,6 +59,8 @@ const PAL = ["#1b1536", "#ffffff", "#e8455b", "#ff8a3d", "#ffc83d", "#3da35d", "
 function tasarim(el, mount) {
   const pr = mount.preset || "afis"; const P = sizeOf(pr); const W = P.w, H = P.h;
   const S = labShell(el, "tasarim", `
+    <div class="quick"><label>✏️ 1. Başlığını buraya yaz</label><input data-q="t1" maxlength="60" placeholder="Örnek: OYUN BENİM HAKKIM"><label>✏️ 2. Alt yazı / slogan</label><input data-q="t2" maxlength="90" placeholder="Örnek: Her çocuk oynamalı!"><p class="small muted" style="margin:4px 0 0">Yazdıkların tasarımda hemen görünür. Yazıyı sürükleyerek taşı.</p></div>
+    <div class="selbox" id="selbox"><p class="small muted">Bir öğeye tıkla: rengini, yazısını, boyutunu buradan değiştir. Köşedeki pembe noktadan büyüt, üstteki yuvarlaktan döndür.</p></div>
     <h4>Boyut</h4><select data-act="preset">${Object.entries(PRESETS).map(([k, v]) => `<option value="${k}" ${k === pr ? "selected" : ""}>${v.ad}</option>`).join("")}</select>
     <h4>Ekle</h4>
     <div class="row"><button class="btn2" data-add="text">+ Yazı</button><button class="btn2" data-add="title">+ Başlık</button><button class="btn2" data-add="image">+ Resim yükle</button></div>
@@ -67,7 +70,6 @@ function tasarim(el, mount) {
     <details><summary>Çıkartmalar</summary><div class="tlist emo">${STICK.map((s) => `<button data-emo="${s}">${s}</button>`).join("")}</div></details>
     <h4>Arka plan</h4>${pal(PAL.map((c) => [c, c]), 1, "bg")}
     <div class="row" style="margin-top:4px">${seg("bgk", [["duz", "Düz"], ["gecis", "Renk geçişi"], ["desen", "Motif deseni"]])}</div>
-    <div class="selbox" id="selbox"><p class="small muted">Bir öğeye tıkla: rengini, yazısını, boyutunu buradan değiştir. Köşedeki pembe noktadan büyüt, üstteki yuvarlaktan döndür.</p></div>
     <label class="chk" style="margin:6px 0"><input type="checkbox" data-act="grid"><span>Üçler kuralı çizgilerini göster</span></label>`,
     `<b>Nasıl kullanılır?</b> Soldan yazı, şekil, motif ya da çıkartma ekle. Öğeyi sürükleyerek taşı. Seçili öğenin ayarları "Seçili öğe" kutusunda. Ortaya gelince pembe hizalama çizgisi çıkar.`, mount);
   const cv = S.cv; cv.width = W; cv.height = H; cv.style.maxHeight = "80vh"; const cx = cv.getContext("2d");
@@ -134,13 +136,14 @@ function tasarim(el, mount) {
     const box = S.q("#selbox"); const o = objs[sel];
     if (!o) { box.innerHTML = `<p class="small muted">Bir öğeye tıkla: rengini, yazısını, boyutunu buradan değiştir. Köşedeki pembe noktadan büyüt, üstteki maviden döndür.</p>`; return; }
     box.innerHTML = `<h4 style="margin:0 0 4px">Seçili öğe</h4>
-      ${o.type === "text" ? `<textarea data-o="text" rows="2">${esc(o.text)}</textarea><select data-o="font">${FONTS.map(([f, n]) => `<option value="${f}" ${f === o.font ? "selected" : ""}>${n}</option>`).join("")}</select>
+      ${o.type === "text" ? `<label style="margin:0">✏️ Yazıyı buradan değiştir:</label><textarea data-o="text" rows="2">${esc(o.text)}</textarea><select data-o="font">${FONTS.map(([f, n]) => `<option value="${f}" ${f === o.font ? "selected" : ""}>${n}</option>`).join("")}</select>
         <div class="row"><label class="chk" style="margin:0;padding:4px 8px"><input type="checkbox" data-o="bold" ${o.bold ? "checked" : ""}><span>Kalın</span></label>${seg("al", [["left", "Sol"], ["center", "Orta"], ["right", "Sağ"]], ["left", "center", "right"].indexOf(o.align || "center"))}</div>` : ""}
       ${o.type === "emo" || o.type === "image" ? "" : `<span class="small">Renk</span>${pal(PAL.map((c) => [c, c]), Math.max(0, PAL.indexOf(o.fill)), "of")}`}
       ${["text", "rect", "ellipse", "star", "tri", "bubble", "arrow"].includes(o.type) ? `<span class="small">Kenar çizgisi</span>${pal([["transparent", "yok"], ...PAL.slice(0, 8).map((c) => [c, c])], 0, "os")}` : ""}
       <label class="small">Saydamlık <input type="range" data-o="op" min="15" max="100" value="${Math.round((o.op ?? 1) * 100)}"></label>
       <div class="row"><button class="btn2" data-z="up">Öne</button><button class="btn2" data-z="down">Arkaya</button><button class="btn2" data-z="dup">Kopyala</button><button class="btn2" data-z="center">Ortala</button><button class="btn2" data-z="del" style="color:#c8102e">Sil</button></div>`;
     const up = () => render();
+    if (o.type === "text") { const ta = box.querySelector('[data-o="text"]'); ta.classList.add("hl"); }
     box.querySelectorAll("[data-o]").forEach((i) => i.oninput = i.onchange = () => { const k = i.dataset.o; if (k === "bold") o.bold = i.checked; else if (k === "op") o.op = i.value / 100; else o[k] = i.value; up(); });
     bindSeg(box, "al", (v) => { o.align = v; up(); });
     bindPal(box, "of", (c) => { snap(); o.fill = c; up(); });
@@ -171,6 +174,12 @@ function tasarim(el, mount) {
   S.q('[data-act="undo"]').onclick = () => { const s = hist.pop(); if (!s) return; const o = JSON.parse(s); objs = o.objs; bg = o.bg; bgk = o.bgk; sel = -1; panel(); render(); };
   S.q('[data-act="clear"]').onclick = () => { snap(); objs = []; sel = -1; panel(); render(); };
   window.addEventListener("keydown", function kd(e) { if (!document.body.contains(cv)) { window.removeEventListener("keydown", kd); return; } if ((e.key === "Delete" || e.key === "Backspace") && sel >= 0 && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { snap(); objs.splice(sel, 1); sel = -1; panel(); render(); e.preventDefault(); } });
+  // hızlı başlık alanları: ilk iki yazıya bağlıdır; yoksa oluşturur
+  { const ts = objs.filter((x) => x.type === "text"); if (ts[0] && !objs.some((x) => x.role === "t1")) ts[0].role = "t1"; if (ts[1] && !objs.some((x) => x.role === "t2")) ts[1].role = "t2"; }
+  const keepGap = () => { const a = objs.find((x) => x.role === "t1"), b = objs.find((x) => x.role === "t2"); if (a && b && b.y < a.y + a.h + 10 && b.y > a.y - 5) b.y = a.y + a.h + 12; };
+  const qObj = (k) => { let o = objs.find((x) => x.role === k); if (!o) { const ts = objs.filter((x) => x.type === "text" && !x.role); o = ts[k === "t1" ? 0 : 1]; if (o) o.role = k; } if (!o) { o = k === "t1" ? { type: "text", role: k, text: "", font: "Baloo 2", size: Math.round(W / 9), bold: true, fill: "#1b1536", align: "center", x: W * 0.08, y: H * 0.06, w: W * 0.84, h: W / 9 } : { type: "text", role: k, text: "", font: "Nunito", size: Math.round(W / 20), bold: false, fill: "#1b1536", align: "center", x: W * 0.1, y: H * 0.22, w: W * 0.8, h: W / 20 }; objs.push(o); } return o; };
+  S.qa("[data-q]").forEach((i) => { const o = objs.find((x) => x.role === i.dataset.q) || objs.filter((x) => x.type === "text")[i.dataset.q === "t1" ? 0 : 1]; if (o && !/^(BAŞLIK|Alt başlık)/.test(o.text)) i.value = o.text; i.oninput = () => { const ob = qObj(i.dataset.q); ob.text = i.value || " "; render(); keepGap(); render(); }; i.onfocus = () => { if (!i.value) { const ob = qObj(i.dataset.q); if (/^(BAŞLIK|Alt başlık|Teşekkürler|ADIN|OYUNUN ADI)/.test(ob.text)) { ob.text = " "; render(); } } }; });
+  cv.ondblclick = () => { if (sel >= 0 && objs[sel]?.type === "text") { const ta = S.q('#selbox [data-o="text"]'); if (ta) { ta.focus(); ta.select(); ta.scrollIntoView({ block: "center" }); } } };
   document.fonts?.ready?.then(() => render());
   render(); panel();
   wireSave(S, mount, () => { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); const keep = sel; sel = -1; render(x, false); sel = keep; return c; }, "tasarim");
@@ -566,4 +575,64 @@ function oyunkart(el, mount) {
   wireSave(S, mount, () => { const c = document.createElement("canvas"); c.width = W; c.height = H; draw(c.getContext("2d"), false); return c; }, "oyunkart");
 }
 
-export const LAB_FN = { tasarim, renk, piksel, animasyon, storyboard, karakter, foto, kinetik, oyunkart };
+/* ================================================================ 10. SANATÇI GİBİ (Kandinsky, Mondrian, Seurat, Op Art) */
+function usta(el, mount) {
+  const MODES = [["kandinsky", "🎵 Kandinsky: Şekiller şarkı söylesin"], ["mondrian", "🟥 Mondrian: Çizgi ve ana renkler"], ["seurat", "🔵 Seurat: Noktalarla resim"], ["opart", "🌀 Op Art: Göz yanılması"]];
+  const INFO = {
+    kandinsky: `<b>Wassily Kandinsky</b> (1866-1944) soyut resmin öncülerindendir. Renkleri ve şekilleri müzik gibi düşünürdü. <b>Nasıl?</b> Daire, üçgen ya da kare seç, tuvale tıkla. Sonra <b>▶ Çal</b>: her şekil kendi sesini çıkarır! Yukarıdaki şekiller ince, aşağıdakiler kalın ses verir.`,
+    mondrian: `<b>Piet Mondrian</b> (1872-1944) resimlerini kalın siyah çizgiler ve sadece <b>kırmızı, sarı, mavi</b> ile beyazdan oluştururdu. <b>Nasıl?</b> Bir kutuya tıkla: ikiye bölünür. Renk seçip <b>Boya</b> modunda kutulara tıkla.`,
+    seurat: `<b>Georges Seurat</b> (1859-1891) resimlerini binlerce küçük <b>noktayla</b> yapardı. Yakından nokta, uzaktan resim! Bu tekniğe <b>noktacılık</b> denir. <b>Nasıl?</b> Fareyi sürükle, fırçan renkli noktalar serpsin. Yan yana mavi ve sarı noktalar uzaktan yeşil görünür!`,
+    opart: `<b>Op Art</b> (optik sanat), çizgi ve şekillerle gözü yanıltıp resim hareket ediyormuş gibi gösteren bir akımdır. Ünlü temsilcileri <b>Bridget Riley</b> ve <b>Victor Vasarely</b>'dir. <b>Nasıl?</b> Desen türünü seç, kaydırıcılarla oyna, tuvale tıklayıp bir "şişkinlik" noktası koy.`,
+  };
+  let mode = mount.mode || "kandinsky";
+  const S = labShell(el, "usta", `<h4>Hangi sanatçı gibi?</h4><div class="umodes">${MODES.map(([k, t]) => `<button data-um="${k}" class="${k === mode ? "on" : ""}">${t}</button>`).join("")}</div><div class="uinfo" id="uinfo"></div><div id="uctl"></div>`, `<b>Sanatçı gibi üret:</b> Ünlü sanatçıların yöntemini dene. Kopyalamıyoruz; onların <b>kuralıyla</b> kendi eserimizi yapıyoruz.`, mount);
+  const W = 800, H = 600; const cv = S.cv; cv.width = W; cv.height = H; const cx = cv.getContext("2d");
+  let state = {}, hist = [], actx = null, playT = 0;
+  const snap = () => { hist.push(JSON.stringify(state)); if (hist.length > 40) hist.shift(); };
+  const ui = () => {
+    S.q("#uinfo").innerHTML = INFO[mode];
+    const c = S.q("#uctl");
+    if (mode === "kandinsky") { c.innerHTML = `<h4>Şekil</h4>${seg("ks", [["daire", "● Daire (davul)"], ["ucgen", "▲ Üçgen (ince ses)"], ["kare", "■ Kare (piyano)"], ["cizgi", "〰 Çizgi"]])}<h4>Renk</h4>${pal(["#e8455b", "#ffc83d", "#3b6fd8", "#1b1536", "#3da35d", "#ff8a3d"].map((x) => [x, x]), 0, "kc")}<button class="btn" data-act="play" style="width:100%;margin-top:10px">▶ Çal</button>`; state.ks ||= "daire"; state.kc ||= "#e8455b"; bindSeg(el, "ks", (v) => state.ks = v); bindPal(el, "kc", (x) => state.kc = x); S.q('[data-act="play"]').onclick = play; }
+    if (mode === "mondrian") { c.innerHTML = `<h4>Araç</h4>${seg("mt", [["bol", "✂ Böl"], ["boya", "🖌 Boya"]])}<h4>Renk</h4>${pal([["#d7261e", "Kırmızı"], ["#f6d10f", "Sarı"], ["#1f45a8", "Mavi"], ["#f5f2e8", "Beyaz"], ["#111111", "Siyah"]], 0, "mc")}<button class="btn2" data-act="rnd" style="width:100%;margin-top:8px">🎲 Bilgisayar bölsün</button>`; state.mt ||= "bol"; state.mc ||= "#d7261e"; bindSeg(el, "mt", (v) => state.mt = v); bindPal(el, "mc", (x) => state.mc = x); S.q('[data-act="rnd"]').onclick = () => { snap(); state.rects = [{ x: 0, y: 0, w: W, h: H, c: "#f5f2e8" }]; for (let i = 0; i < 9; i++) split(state.rects[Math.floor(Math.random() * state.rects.length)], Math.random() < 0.5); state.rects.forEach((r) => { if (Math.random() < 0.3) r.c = ["#d7261e", "#f6d10f", "#1f45a8"][Math.floor(Math.random() * 3)]; }); draw(); }; }
+    if (mode === "seurat") { c.innerHTML = `<h4>Nokta rengi</h4>${pal(["#3b6fd8", "#ffc83d", "#e8455b", "#3da35d", "#ff8a3d", "#a98bff", "#ffffff", "#1b1536"].map((x) => [x, x]), 0, "sc")}<label class="small">Nokta büyüklüğü <input type="range" data-act="ds" min="2" max="14" value="5"></label><label class="small">Fırça genişliği <input type="range" data-act="dw" min="10" max="90" value="40"></label>`; state.sc ||= "#3b6fd8"; state.ds ||= 5; state.dw ||= 40; bindPal(el, "sc", (x) => state.sc = x); S.q('[data-act="ds"]').oninput = (e) => state.ds = +e.target.value; S.q('[data-act="dw"]').oninput = (e) => state.dw = +e.target.value; }
+    if (mode === "opart") { c.innerHTML = `<h4>Desen</h4>${seg("ot", [["dalga", "Dalga çizgiler"], ["dama", "Şişen dama"], ["halka", "Halkalar"]])}<label class="small">Sıklık <input type="range" data-act="of" min="8" max="40" value="20"></label><label class="small">Büküm <input type="range" data-act="oa" min="0" max="100" value="50"></label><h4>İki renk</h4>${pal([["#111111", "Siyah"], ["#1f45a8", "Mavi"], ["#d7261e", "Kırmızı"], ["#6b2d8f", "Mor"]], 0, "o1")}${pal([["#ffffff", "Beyaz"], ["#f6d10f", "Sarı"], ["#33e1ff", "Turkuaz"], ["#ff8ab8", "Pembe"]], 0, "o2")}<label class="chk"><input type="checkbox" data-act="anim"><span>Hareket ettir</span></label>`; Object.assign(state, { ot: state.ot || "dalga", of: state.of || 20, oa: state.oa ?? 50, o1: state.o1 || "#111111", o2: state.o2 || "#ffffff", px: state.px ?? W / 2, py: state.py ?? H / 2 }); bindSeg(el, "ot", (v) => { state.ot = v; draw(); }); S.q('[data-act="of"]').oninput = (e) => { state.of = +e.target.value; draw(); }; S.q('[data-act="oa"]').oninput = (e) => { state.oa = +e.target.value; draw(); }; bindPal(el, "o1", (x) => { state.o1 = x; draw(); }); bindPal(el, "o2", (x) => { state.o2 = x; draw(); }); S.q('[data-act="anim"]').onchange = (e) => { state.anim = e.target.checked; if (state.anim) animOp(); }; }
+  };
+  const split = (r, vert) => { const i = state.rects.indexOf(r); const f = 0.3 + Math.random() * 0.4; if (vert && r.w > 60) state.rects.splice(i, 1, { ...r, w: r.w * f }, { ...r, x: r.x + r.w * f, w: r.w * (1 - f), c: "#f5f2e8" }); else if (r.h > 60) state.rects.splice(i, 1, { ...r, h: r.h * f }, { ...r, y: r.y + r.h * f, h: r.h * (1 - f), c: "#f5f2e8" }); };
+  function draw(t = cx, now = 0) {
+    if (mode === "kandinsky") { t.fillStyle = "#f4eddc"; t.fillRect(0, 0, W, H); for (const [i, sh] of (state.ks_list || []).entries()) { const hot = playT && Math.abs(((now - playT) / 1000) * 260 - sh.x) < 30; t.save(); t.translate(sh.x, sh.y); const sc = hot ? 1.25 : 1; t.scale(sc, sc); t.fillStyle = sh.c; t.strokeStyle = "#1b1536"; t.lineWidth = 3; t.beginPath(); if (sh.k === "daire") t.arc(0, 0, sh.r, 0, TAU); else if (sh.k === "ucgen") { t.moveTo(0, -sh.r); t.lineTo(sh.r, sh.r * 0.8); t.lineTo(-sh.r, sh.r * 0.8); t.closePath(); } else if (sh.k === "kare") t.rect(-sh.r, -sh.r, sh.r * 2, sh.r * 2); else { t.moveTo(-sh.r * 1.6, 0); t.bezierCurveTo(-sh.r * 0.5, -sh.r, sh.r * 0.5, sh.r, sh.r * 1.6, 0); t.lineWidth = 6; t.strokeStyle = sh.c; t.stroke(); t.restore(); continue; } t.globalAlpha = 0.85; t.fill(); t.globalAlpha = 1; t.stroke(); if (hot) { t.fillStyle = "#1b1536"; t.beginPath(); t.arc(-6, -4, 3, 0, TAU); t.arc(6, -4, 3, 0, TAU); t.fill(); t.beginPath(); t.arc(0, 4, 6, 0, Math.PI); t.stroke(); } t.restore(); } if (playT) { const x = ((now - playT) / 1000) * 260; t.strokeStyle = "rgba(232,69,91,.6)"; t.lineWidth = 3; t.beginPath(); t.moveTo(x, 0); t.lineTo(x, H); t.stroke(); } }
+    if (mode === "mondrian") { for (const r of state.rects) { t.fillStyle = r.c; t.fillRect(r.x, r.y, r.w, r.h); t.strokeStyle = "#111"; t.lineWidth = 10; t.strokeRect(r.x, r.y, r.w, r.h); } }
+    if (mode === "seurat") { t.fillStyle = "#fbf8ef"; t.fillRect(0, 0, W, H); for (const d of state.dots || []) { t.fillStyle = d[3]; t.beginPath(); t.arc(d[0], d[1], d[2], 0, TAU); t.fill(); } }
+    if (mode === "opart") { const { ot, of, oa, o1, o2, px, py } = state; const ph = state.anim ? now / 600 : 0; t.fillStyle = o2; t.fillRect(0, 0, W, H); t.fillStyle = o1;
+      if (ot === "dalga") { const n = of; for (let i = 0; i < n; i += 2) { t.beginPath(); for (let x = 0; x <= W; x += 6) { const y = (i / n) * H + Math.sin(x / 60 + i * 0.3 + ph) * oa * 0.5 * Math.exp(-((x - px) ** 2) / 90000); x ? t.lineTo(x, y) : t.moveTo(x, y); } for (let x = W; x >= 0; x -= 6) { const y = ((i + 1) / n) * H + Math.sin(x / 60 + (i + 1) * 0.3 + ph) * oa * 0.5 * Math.exp(-((x - px) ** 2) / 90000); t.lineTo(x, y); } t.fill(); } }
+      else if (ot === "dama") { const n = of, c = W / n; for (let i = 0; i < n; i++) for (let j = 0; j < Math.ceil(H / c); j++) { if ((i + j) % 2) continue; const cx0 = i * c + c / 2, cy0 = j * c + c / 2, d = Math.hypot(cx0 - px, cy0 - py), k = 1 + (oa / 100) * 0.9 * Math.exp(-(d * d) / 40000) + (state.anim ? Math.sin(ph * 2 - d / 80) * 0.15 : 0); t.fillRect(cx0 - (c * k) / 2, cy0 - (c * k) / 2, c * k, c * k); } }
+      else { const n = of * 2; for (let i = n; i > 0; i--) { t.fillStyle = i % 2 ? o1 : o2; t.beginPath(); const r = (i / n) * Math.hypot(W, H) * 0.6; t.ellipse(px + Math.sin(i * 0.4 + ph) * oa * 0.3, py, r, r * (1 - oa / 300), 0, 0, TAU); t.fill(); } } }
+  }
+  function play() {
+    const L = state.ks_list || []; if (!L.length) return toast("Önce tuvale birkaç şekil koy.");
+    try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); } catch { return toast("Bu bilgisayarda ses açılamadı."); }
+    playT = performance.now(); const t0 = actx.currentTime;
+    for (const sh of L) { const when = t0 + sh.x / 260, f = 140 + (1 - sh.y / H) * 700; const o = actx.createOscillator(), g = actx.createGain(); o.type = { daire: "sine", ucgen: "triangle", kare: "square", cizgi: "sawtooth" }[sh.k]; o.frequency.value = sh.k === "daire" ? f / 2 : f; g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(sh.k === "kare" ? 0.08 : 0.25, when + 0.02); g.gain.exponentialRampToValueAtTime(0.001, when + (sh.k === "cizgi" ? 0.8 : 0.45)); o.connect(g).connect(actx.destination); o.start(when); o.stop(when + 0.9); }
+    const lp = () => { if (!document.body.contains(cv) || mode !== "kandinsky") return; const now = performance.now(); draw(cx, now); if ((now - playT) / 1000 * 260 < W + 40) requestAnimationFrame(lp); else { playT = 0; draw(); } }; lp();
+  }
+  let animId = 0; const animOp = () => { cancelAnimationFrame(animId); const lp = () => { if (!document.body.contains(cv) || mode !== "opart" || !state.anim) return; draw(cx, performance.now()); animId = requestAnimationFrame(lp); }; lp(); };
+  let drag = false;
+  pointer(cv, {
+    down: ([x, y]) => { snap();
+      if (mode === "kandinsky") { (state.ks_list ||= []).push({ k: state.ks, c: state.kc, x, y, r: 18 + Math.random() * 30 }); }
+      if (mode === "mondrian") { const r = state.rects.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); if (r) { if (state.mt === "boya") r.c = state.mc; else { const i = state.rects.indexOf(r); const vert = r.w >= r.h; if (vert) state.rects.splice(i, 1, { ...r, w: x - r.x }, { ...r, x, w: r.x + r.w - x, c: "#f5f2e8" }); else state.rects.splice(i, 1, { ...r, h: y - r.y }, { ...r, y, h: r.y + r.h - y, c: "#f5f2e8" }); } } }
+      if (mode === "seurat") { drag = true; dots(x, y); }
+      if (mode === "opart") { state.px = x; state.py = y; }
+      draw(); },
+    move: ([x, y]) => { if (mode === "seurat" && drag) { dots(x, y); draw(); } },
+    up: () => { drag = false; },
+  });
+  const dots = (x, y) => { (state.dots ||= []); for (let i = 0; i < 8; i++) { const a = Math.random() * TAU, r = Math.random() * state.dw / 2; state.dots.push([x + Math.cos(a) * r, y + Math.sin(a) * r, state.ds * (0.7 + Math.random() * 0.6), state.sc]); } if (state.dots.length > 12000) state.dots.splice(0, 400); };
+  const reset = () => { state = { rects: [{ x: 0, y: 0, w: W, h: H, c: "#f5f2e8" }] }; };
+  S.qa("[data-um]").forEach((b) => b.onclick = () => { mode = b.dataset.um; S.qa("[data-um]").forEach((x) => x.classList.toggle("on", x === b)); reset(); hist = []; ui(); draw(); });
+  S.q('[data-act="undo"]').onclick = () => { const s2 = hist.pop(); if (s2) { const keep = { ...state }; state = JSON.parse(s2); ["ks", "kc", "mt", "mc", "sc", "ds", "dw"].forEach((k) => { if (keep[k] !== undefined) state[k] = keep[k]; }); draw(); } };
+  S.q('[data-act="clear"]').onclick = () => { snap(); reset(); ui(); draw(); };
+  reset(); ui(); draw();
+  wireSave(S, mount, () => { const c = document.createElement("canvas"); c.width = W; c.height = H; draw(c.getContext("2d"), performance.now()); return c; }, "usta");
+}
+
+export const LAB_FN = { usta, tasarim, renk, piksel, animasyon, storyboard, karakter, foto, kinetik, oyunkart };

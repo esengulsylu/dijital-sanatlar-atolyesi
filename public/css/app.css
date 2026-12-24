@@ -343,3 +343,22 @@ a.btn3{display:inline-block;padding:7px 14px;border-radius:12px;font-weight:700;
 .wtip{font-size:14px;margin-top:6px;color:#fff3c4}.wtip:empty{display:none}
 .yearbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(255,255,255,.07);border-radius:16px;padding:10px 14px;margin-bottom:14px;color:#fff}
 .yearbar span{color:#cfc8f5;font-size:14px}
+/* kullanım kolaylığı */
+.stage-top{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#eafbf0;border:2px solid #2fb36b;border-radius:14px;padding:8px 12px;margin-bottom:10px;font-weight:700;font-size:15px;color:#11703a}
+.bigsave{background:linear-gradient(135deg,#2fb36b,#13b5a8)!important;font-size:18px!important;padding:12px 22px!important;box-shadow:0 6px 18px rgba(47,179,107,.4)}
+.modal-bg{position:fixed;inset:0;background:rgba(10,6,30,.65);z-index:100;display:grid;place-items:center;padding:16px}
+.modal{background:#fff;border-radius:24px;padding:22px;max-width:520px;width:100%;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .3s both}
+.modal h2{margin:0 0 10px;color:var(--ink)}
+.modal img{width:100%;max-height:220px;object-fit:contain;background:#f4f1ea;border-radius:12px;margin-bottom:8px}
+.modal label{font-weight:800;margin-top:8px;display:block}
+.modal input,.modal textarea{width:100%;font-size:17px}
+.quick{background:#fff3c4;border:3px solid #ffc83d;border-radius:16px;padding:10px 12px;margin-bottom:6px}
+.quick label{font-weight:900;font-size:16px;margin:4px 0 2px;display:block}
+.quick input{width:100%;font-size:18px;padding:10px 12px;border:2px solid #ffc83d;border-radius:12px}
+textarea.hl{border:3px solid #ff3d8b;background:#fff0f6}
+.umodes{display:flex;flex-direction:column;gap:6px}
+.umodes button{border:3px solid #e4def7;background:#fff;border-radius:14px;padding:10px 12px;text-align:left;font:inherit;font-weight:800;font-size:15px;cursor:pointer;color:var(--ink)}
+.umodes button.on{border-color:var(--c);background:#fff2f2}
+.uinfo{background:#f5f1ff;border-radius:12px;padding:10px 12px;font-size:14.5px;margin-top:8px}
+.atl-side{font-size:15px}
+.atl-side .btn2,.atl-side .btn{min-height:42px}

@@ -27,7 +27,7 @@ export function shell(el, a, toolsHtml, help) {
         <button class="btn" data-act="save" style="width:100%;margin-top:10px">Eserimi kaydet ve öğretmenime gönder</button><button class="btn2" data-act="png" style="width:100%;margin-top:6px">Bilgisayarıma indir</button>
       </div>
     </div>
-    <div class="atl-stage"><canvas class="atl-cv"></canvas><div class="atl-extra"></div></div>
+    <div class="atl-stage"><div class="stage-top"><span>👉 Bitirince yeşil düğmeye bas, eserin öğretmenine gitsin.</span><button class="btn bigsave" data-act="save2">✅ Bitirdim, kaydet</button></div><canvas class="atl-cv"></canvas><div class="atl-extra"></div></div>
   </div>`;
   return { cv: el.querySelector(".atl-cv"), q: (s) => el.querySelector(s), qa: (s) => [...el.querySelectorAll(s)] };
 }
@@ -56,10 +56,18 @@ export function pointer(cv, { down, move, up }) {
   cv.onpointerup = cv.onpointercancel = (e) => { if (!on) return; on = false; up && up(pos(cv, e), e); };
 }
 export function wireSave(S, mount, getCanvas, key) {
+  // Büyük kaydet düğmesi: ad ve not için ortada kocaman bir pencere açar (küçük öğrenciler kenardaki kutuyu görmeyebiliyor)
+  S.q('[data-act="save2"]').onclick = () => {
+    const d = document.createElement("div"); d.className = "modal-bg";
+    d.innerHTML = `<div class="modal"><h2>Eserini kaydet 🎉</h2><img src="${getCanvas().toDataURL("image/jpeg", 0.7)}" alt="Eserinin önizlemesi"><label>1. Eserine bir ad ver</label><input id="mName" maxlength="60" placeholder="Örnek: Mavi lale afişim" value="${esc(S.q('[data-act="name"]').value)}"><label>2. Ne yaptın, neden böyle yaptın? (bir cümle yeter)</label><textarea id="mNote" maxlength="400" rows="2" placeholder="Örnek: Lale motifi kullandım çünkü...">${esc(S.q('[data-act="note"]').value)}</textarea><div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn2" id="mX">Vazgeç</button><button class="btn bigsave" id="mOk">Öğretmenime gönder ✅</button></div></div>`;
+    document.body.appendChild(d); d.querySelector("#mName").focus();
+    d.querySelector("#mX").onclick = () => d.remove();
+    d.querySelector("#mOk").onclick = () => { S.q('[data-act="name"]').value = d.querySelector("#mName").value; S.q('[data-act="note"]').value = d.querySelector("#mNote").value; d.remove(); S.q('[data-act="save"]').click(); };
+  };
   S.q('[data-act="png"]').onclick = () => { const a = document.createElement("a"); a.download = key + "-eserim.png"; a.href = getCanvas().toDataURL("image/png"); a.click(); };
   S.q('[data-act="save"]').onclick = async (e) => {
-    const ad = S.q('[data-act="name"]').value.trim(), not = S.q('[data-act="note"]').value.trim();
-    if (ad.length < 2) { toast("Önce eserine bir ad ver."); S.q('[data-act="name"]').focus(); return; }
+    let ad = S.q('[data-act="name"]').value.trim(); const not = S.q('[data-act="note"]').value.trim();
+    if (ad.length < 2) { ad = "Eserim " + new Date().toLocaleDateString("tr-TR"); S.q('[data-act="name"]').value = ad; }
     e.target.disabled = true; e.target.textContent = "Gönderiliyor…";
     try { await mount.save(getCanvas(), { ad, not, atolye: key }); e.target.textContent = "Gönderildi ✓ Yeni bir eser daha yap!"; }
     catch (er) { toast(er.message); e.target.textContent = "Eserimi kaydet ve öğretmenime gönder"; }
