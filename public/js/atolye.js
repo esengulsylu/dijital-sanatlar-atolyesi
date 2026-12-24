@@ -68,7 +68,38 @@ const KONTROL = {
   usta: ["Sanatçının yöntemini kullandım", "Eserim kendi fikrim", "Eserime ad verdim"],
   _: ["Eserim bitti, eksik yer yok", "Kendi emeğimle yaptım", "Ne yaptığımı bir cümleyle yazdım"],
 };
+// Erken bitirenler için meydan okuma kartları (her lab'a özel + genel). ⭐ sayısı zorluk.
+export const MEYDAN = {
+  ebru: [["⭐", "Sadece 2 renkle bir ebru yap. Az renk, güçlü etki!"], ["⭐⭐", "Taraklı (gelgit) bir zemin yap, üstüne tek bir lale çiz."], ["⭐⭐", "Gün batımı renkleriyle (kırmızı, turuncu, sarı) bir battal ebru yap."], ["⭐⭐⭐", "Ortada bir papatya, köşelerde dört küçük karanfil olsun."], ["⭐⭐⭐", "Bir mevsimi ebruyla anlat: renkleri ona göre seç ve adını mevsim koy."]],
+  cini: [["⭐", "Sadece mavi ve beyazla bir karo yap (İznik'in en sevilen ikilisi)."], ["⭐⭐", "Her köşede aynı motif, ortada farklı bir motif olsun."], ["⭐⭐", "Domates kırmızısı ile bir lale bordürü yap."], ["⭐⭐⭐", "4 karoyu yan yana koyunca büyük bir çiçek oluşacak bir karo tasarla."]],
+  kilim: [["⭐", "Sadece 3 renk kullanarak bir kilim doku."], ["⭐⭐", "Elibelinde motifini tekrar ederek bir sıra yap."], ["⭐⭐", "Kilimin üst ve alt yarısı ayna gibi aynı olsun (simetri)."], ["⭐⭐⭐", "Kilimine bir dilek sakla: bereket için koçboynuzu, koruma için göz motifi koy ve notuna yaz."]],
+  tezhip: [["⭐", "Sadece altın ve lacivertle bir şemse yap."], ["⭐⭐", "8 yaprak simetrisiyle bir şemse yap."], ["⭐⭐⭐", "Hatayi ve rumiyi birlikte kullan, notunda farkını yaz."]],
+  tasarim: [["⭐", "Aynı afişi 3 kelimeyle yeniden yap. Az kelime, büyük etki!"], ["⭐⭐", "Sadece 2 renk ve 1 şekil kullanarak bir kulüp afişi yap."], ["⭐⭐", "Okul kütüphanesi için 'Kitap oku' afişi yap; başlık uzaktan okunmalı."], ["⭐⭐⭐", "Bir film için afiş yap ama filmin adını değil, sadece bir ipucu yaz. Arkadaşın tahmin etsin!"], ["⭐⭐⭐", "Bir Türk motifini (lale, çintemani) modern bir afişte kullan."]],
+  renk: [["⭐", "Sadece 'soğuk' renklerden bir palet yap."], ["⭐⭐", "Bir duyguya (sevinç, merak, huzur) palet yap ve adını duygu koy."], ["⭐⭐⭐", "Kontrast ölçerde en yüksek puanı alan yazı-zemin çiftini bul."]],
+  piksel: [["⭐", "Sadece 3 renkle bir meyve çiz."], ["⭐⭐", "Kendi karakterinin 16×16 piksel hâlini çiz."], ["⭐⭐", "Bir emoji tasarla: daha önce olmayan bir yüz ifadesi."], ["⭐⭐⭐", "Bir oyun için 'can' (kalp), 'altın' ve 'anahtar' simgelerini aynı stilde çiz."]],
+  animasyon: [["⭐", "Zıplayan bir top: yere değince yassılsın!"], ["⭐⭐", "Açan bir çiçek: en az 6 kare."], ["⭐⭐", "Bir harf, başka bir harfe dönüşsün (A → B)."], ["⭐⭐⭐", "Bir göz kırpma ve gülümseme animasyonu: 8 kare."]],
+  storyboard: [["⭐", "Kelimesiz bir hikâye: hiç yazı kullanmadan anlat."], ["⭐⭐", "Sonu sürpriz biten bir hikâye planla."], ["⭐⭐⭐", "Bir kareyi çok yakın, birini çok uzak çekim gibi çiz."]],
+  karakter: [["⭐", "Karakterine bir yardımcı hayvan tasarla."], ["⭐⭐", "Karakterinin 'kötü' rakibini tasarla; renkleri zıt olsun."], ["⭐⭐⭐", "Karakterin bir Türk motifinden ilham alsın (lale, kilim, çini) ve notunda anlat."]],
+  foto: [["⭐", "Bir nesneyi yukarıdan (kuş bakışı) çek."], ["⭐⭐", "Sadece tek renkte nesnelerden bir fotoğraf kompozisyonu yap."], ["⭐⭐⭐", "Aynı nesneyi iki farklı ışıkta düzenle, hangisi daha güzel, notuna yaz."]],
+  kinetik: [["⭐", "Adını hareketlendir: harfler senin gibi davransın!"], ["⭐⭐", "'Zıpla', 'Kaç', 'Uyu' gibi bir fiili, anlamına uygun hareketle yaz."], ["⭐⭐⭐", "Bir atasözünü hareketli yazıyla anlat."]],
+  oyunkart: [["⭐", "Oyununa bir 'şans kartı' kuralı ekle."], ["⭐⭐", "Oyununu 2 değil 4 kişilik yap ve kuralları ona göre değiştir."], ["⭐⭐⭐", "Geleneksel bir oyunu (mangala, beştaş, esir) yeni bir kuralla yeniden tasarla."]],
+  usta: [["⭐", "Mondrian gibi ama sadece 2 renk kullan."], ["⭐⭐", "Kaleydoskopta bir kar tanesi yap (6 kol)."], ["⭐⭐", "Warhol dörtlüsünde en sevdiğin yemeği çiz."], ["⭐⭐", "Escher karosunda bir balık ya da kuş şekli çıkarmayı dene."], ["⭐⭐⭐", "Seurat gibi noktalarla bir gün batımı yap: kırmızı ve sarı noktalar uzaktan turuncu görünsün."], ["⭐⭐⭐", "Vera Molnár gibi: düzenden düzensizliğe geçen bir desen yap ve adını sen koy."]],
+  _: [["⭐", "Eserini sadece 3 renkle yeniden yap."], ["⭐⭐", "Aynı eseri bir başka mevsim için yeniden tasarla."], ["⭐⭐⭐", "Bir arkadaşının eserinden ilham al, kendi yorumunu yap; notuna kimden ilham aldığını yaz."]],
+};
+export function meydanCard(key, S, onAccept) {
+  const L = MEYDAN[key] || MEYDAN._; const done = S.meydanDone || (S.meydanDone = new Set());
+  const pool = L.filter((_, i) => !done.has(i)); const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : L[Math.floor(Math.random() * L.length)];
+  const d = document.createElement("div"); d.className = "modal-bg";
+  d.innerHTML = `<div class="modal meydan"><div class="mdz-top">🎯 MEYDAN OKUMA <span>${pick[0]}</span></div><p class="mdz-txt">${esc(pick[1])}</p><p class="small muted">Kabul edersen görev ekranın üstünde durur. Bitirip teslim edince ⭐ kazanırsın. 3 meydan okuma = <b>🎯 Meydan Okuyucu</b> rozeti!</p><div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn2" data-m="yeni">🎲 Başka kart</button><button class="btn2" data-m="x">Şimdilik hayır</button><button class="btn" data-m="ok">Kabul ediyorum! 💪</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector('[data-m="x"]').onclick = () => d.remove();
+  d.querySelector('[data-m="yeni"]').onclick = () => { d.remove(); meydanCard(key, S, onAccept); };
+  d.querySelector('[data-m="ok"]').onclick = () => { d.remove(); done.add(L.indexOf(pick)); S.meydan = pick[0] + " " + pick[1]; const b = S.q(".mdz-bar"); if (b) { b.hidden = false; b.querySelector("span").textContent = S.meydan; } onAccept && onAccept(); };
+}
 export function wireSave(S, mount, getCanvas, key) {
+  // meydan okuma çubuğu + düğmesi
+  const top = S.q(".stage-top");
+  if (top && !S.q(".mdz-bar")) { top.insertAdjacentHTML("afterend", `<div class="mdz-bar" hidden>🎯 <span></span> <button class="lnk" data-act="mdzx">bırak</button></div>`); top.querySelector("span").insertAdjacentHTML("afterend", `<button class="btn2 mdz-btn" data-act="mdz">🎯 Meydan okuma</button>`); S.q('[data-act="mdz"]').onclick = () => meydanCard(key, S); S.q('[data-act="mdzx"]').onclick = () => { S.meydan = null; S.q(".mdz-bar").hidden = true; }; }
   // Büyük kaydet düğmesi: ad ve not için ortada kocaman bir pencere açar (küçük öğrenciler kenardaki kutuyu görmeyebiliyor)
   S.q('[data-act="save2"]').onclick = () => {
     const d = document.createElement("div"); d.className = "modal-bg";
@@ -86,7 +117,7 @@ export function wireSave(S, mount, getCanvas, key) {
     let ad = S.q('[data-act="name"]').value.trim(); const not = S.q('[data-act="note"]').value.trim();
     if (ad.length < 2) { ad = "Eserim " + new Date().toLocaleDateString("tr-TR"); S.q('[data-act="name"]').value = ad; }
     e.target.disabled = true; e.target.textContent = "Gönderiliyor…";
-    try { await mount.save(getCanvas(), { ad, not, atolye: key, kontrol: S.kontrol || [] }); S.kontrol = null; e.target.textContent = "Gönderildi ✓ Yeni bir eser daha yap!"; }
+    try { await mount.save(getCanvas(), { ad, not, atolye: key, kontrol: S.kontrol || [], meydan: S.meydan || "" }); S.kontrol = null; const hadM = !!S.meydan; S.meydan = null; const mb = S.q(".mdz-bar"); if (mb) mb.hidden = true; e.target.textContent = "Gönderildi ✓ Yeni bir eser daha yap!"; setTimeout(() => meydanCard(key, S), hadM ? 1800 : 1400); }
     catch (er) { toast(er.message); e.target.textContent = "Teslim et ✅"; }
     setTimeout(() => { e.target.disabled = false; e.target.textContent = "Teslim et ✅"; }, 2500);
   };

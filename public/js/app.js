@@ -230,6 +230,8 @@ const BADGES = [
   ["tezhip", "✨", "Müzehhip", "Tezhip Masası'nda bir şemse kaydet", (m) => !!m.atolye?.tezhip],
   ["dort", "👑", "Dört Sanatın Ustası", "Ebru, çini, kilim ve tezhibin hepsini yap", (m) => ["ebru", "cini", "kilim", "tezhip"].every((k) => m.atolye?.[k])],
   ["oyuncu", "🕹️", "Oyun Kâşifi", "3 farklı oyunu bitir", (m) => Object.keys(m.games || {}).length >= 3],
+  ["meydan", "🎯", "Meydan Okuyucu", "3 meydan okuma kartını tamamla", (m) => (m.meydan || 0) >= 3],
+  ["meydan10", "🔥", "Durdurulamaz", "10 meydan okuma kartını tamamla", (m) => (m.meydan || 0) >= 10],
   ["pq", "⚡", "Hızlı Düşünür", "3 sürpriz soruyu ilk denemede bil", (m) => (m.popq || 0) >= 3],
   ["bilgi", "💡", "Bilgi Kâşifi", "5 \"Biliyor muydun?\" bilgisini oku", (m) => (m.facts || 0) >= 5],
   ["onay", "✅", "Onaylı Sanatçı", "Öğretmeninden 3 onay al", (m, d) => d.approved >= 3],
@@ -269,10 +271,11 @@ async function saveWork(canvas, meta, weekId, blockId, labBlock = false) {
   const up = await api("/api/upload", { mime: "image/jpeg", data, name: meta.atolye + ".jpg" });
   const bid = "atolye-" + meta.atolye + "-" + Date.now().toString(36);
   const nm = ATOLYE.find((a) => a.key === meta.atolye)?.ad || LABS.find((a) => a.key === meta.atolye)?.ad || meta.atolye;
-  await api("/api/submission", { weekId: weekId && labBlock ? weekId : 0, blockId: weekId && labBlock ? blockId : bid, data: { eser: up.ref, ad: meta.ad, not: meta.not, atolye: nm, kontrol: (meta.kontrol || []).join(" · ") }, submit: true });
+  await api("/api/submission", { weekId: weekId && labBlock ? weekId : 0, blockId: weekId && labBlock ? blockId : bid, data: { eser: up.ref, ad: meta.ad, not: meta.not, atolye: nm, kontrol: (meta.kontrol || []).join(" · "), ...(meta.meydan ? { meydan: meta.meydan } : {}) }, submit: true });
   const g0 = H?.prog.find((p) => p.week_id === 0); const at = { ...(g0?.data?.atolye || {}) }; at[meta.atolye] = (at[meta.atolye] || 0) + 1;
-  if (g0) g0.data.atolye = at; else H?.prog.push({ week_id: 0, data: { atolye: at } });
-  await api("/api/progress", { weekId: 0, data: { atolye: at } }).catch(() => {});
+  const md = (g0?.data?.meydan || 0) + (meta.meydan ? 1 : 0);
+  if (g0) { g0.data.atolye = at; g0.data.meydan = md; } else H?.prog.push({ week_id: 0, data: { atolye: at, meydan: md } });
+  await api("/api/progress", { weekId: 0, data: { atolye: at, ...(meta.meydan ? { meydan: md } : {}) } }).catch(() => {});
   if (weekId && !labBlock) await api("/api/progress", { weekId, data: { ["atolye_" + blockId]: up.ref } }).catch(() => {});
   event("atolye", meta.atolye, weekId || null);
   confetti(); toast("Eserin kaydedildi ve öğretmenine gönderildi. Harika iş!");

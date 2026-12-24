@@ -401,3 +401,13 @@ textarea.hl{border:3px solid #ff3d8b;background:#fff0f6}
 .modal img{max-height:150px}
 .tk input[type=checkbox],.klist input[type=checkbox]{width:auto;flex:0 0 auto;margin:0}
 .tk label{flex-direction:row;white-space:normal}
+/* meydan okuma */
+.mdz-btn{padding:8px 12px;font-weight:800}
+.stage-top{gap:8px;flex-wrap:wrap}
+.mdz-bar{background:linear-gradient(90deg,#fff3c4,#ffe0ef);border:2px dashed #ff8a3d;border-radius:12px;padding:8px 12px;margin:6px 0;font-weight:800;color:#1b1536}
+.mdz-bar .lnk{background:none;border:0;color:#7a6f99;text-decoration:underline;cursor:pointer;font-weight:600}
+.modal.meydan{max-width:460px;text-align:center;background:linear-gradient(160deg,#fff,#fff6e0)}
+.mdz-top{display:inline-block;background:#1b1536;color:#ffc83d;font-weight:900;letter-spacing:1px;border-radius:999px;padding:6px 16px}
+.mdz-top span{margin-left:6px}
+.mdz-txt{font-size:1.35rem;font-weight:800;line-height:1.35;margin:16px 4px;color:#1b1536}
+.umodes{display:grid;grid-template-columns:1fr;gap:4px}

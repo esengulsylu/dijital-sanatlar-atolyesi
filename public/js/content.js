@@ -369,3 +369,10 @@ export const USTA_WEEKS = {
   27: { mode: "kandinsky", h: "Sanatçı gibi: Kandinsky'nin şarkı söyleyen şekilleri", brief: "Şekillerle bir resim yap ve çal. Resmin neşeli mi, hüzünlü mü bir şarkıya dönüştü?" },
   32: { mode: "mondrian", h: "Sanal müze sonrası: Sanatçı gibi", brief: "Müzede gördüğün bir eserden ilham al; 4 sanatçıdan birinin yöntemiyle kendi yorumunu yap." },
 };
+// İkinci tur "Sanatçı gibi" blokları (Escher, Warhol, kaleydoskop, Vera Molnár)
+export const USTA2_WEEKS = {
+  10: { mode: "kaleydo", h: "Bonus: Kaleydoskop deseni", brief: "Kitap ayracına koyabileceğin bir kaleydoskop deseni yap. İpucu: 6 kol kar tanesi, 12 kol çiçek gibi görünür." },
+  13: { mode: "escher", h: "Sanatçı gibi: Escher'in mozaikleri", brief: "Escher, Elhamra'nın geometrik çinilerinden ilham aldı. Ortadaki karoya çiz; karolar boşluksuz birleşsin. Bir balık, kuş ya da çiçek çıkarabilir misin?" },
+  22: { mode: "warhol", h: "Sanatçı gibi: Warhol'un Pop Art dörtlüsü", brief: "Kampanyanın simgesini sade çiz, Warhol gibi 4 farklı renkte çoğalt. Hangi renk mesajını en iyi anlatıyor?" },
+  26: { mode: "molnar", h: "Sanatçı gibi: Vera Molnár ve kodla sanat", brief: "Kurala biraz rastgelelik ekle. 'Düzenden düzensizliğe' seçeneğini dene, en sevdiğin eseri teslim et." },
+};

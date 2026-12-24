@@ -1,5 +1,5 @@
 // Dijital Sanatlar Atölyesi — Cloudflare Worker (API)
-import { USTA_WEEKS, CLASSES, TEST, DEFAULT_WEEKS, DEFAULT_WALL } from "../public/js/content.js";
+import { USTA_WEEKS, USTA2_WEEKS, CLASSES, TEST, DEFAULT_WEEKS, DEFAULT_WALL } from "../public/js/content.js";
 import SCHEMA from "../schema.sql";
 
 const DAY = 86400000;
@@ -104,6 +104,12 @@ async function ensureSchema(env) {
     const add = USTA_WEEKS; const rows = (await env.DB.prepare("SELECT id, ord, blocks FROM weeks").all()).results; const st = [];
     for (const r of rows) { const a = add[r.ord]; if (!a) continue; const bl = parse(r.blocks, []); if (bl.some((b) => b.lab === "usta")) continue; bl.push({ id: "u1", t: "lab", lab: "usta", ...a }); st.push(env.DB.prepare("UPDATE weeks SET blocks=?, updated_at=? WHERE id=?").bind(JSON.stringify(bl), now(), r.id)); }
     st.push(env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('usta_v1','1')")); await env.DB.batch(st);
+  }
+  const v4 = await env.DB.prepare("SELECT value FROM settings WHERE key='usta_v2'").first();
+  if (!v4) {
+    const rows = (await env.DB.prepare("SELECT id, ord, blocks FROM weeks").all()).results; const st = [];
+    for (const r of rows) { const a = USTA2_WEEKS[r.ord]; if (!a) continue; const bl = parse(r.blocks, []); if (bl.some((b) => b.id === "u2")) continue; bl.push({ id: "u2", t: "lab", lab: "usta", ...a }); st.push(env.DB.prepare("UPDATE weeks SET blocks=?, updated_at=? WHERE id=?").bind(JSON.stringify(bl), now(), r.id)); }
+    st.push(env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('usta_v2','1')")); await env.DB.batch(st);
   }
   ready = true;
 }
