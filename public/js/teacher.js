@@ -62,7 +62,7 @@ const VIEW = {
 
   /* ------------------------------------------------ teslimler */
   async teslim(v) {
-    v.innerHTML = `<div class="row"><select id="fw" style="width:auto"><option value="">Bütün haftalar</option><option value="atolye">Sanat Atölyesi eserleri</option>${O.weeks.map((w) => `<option value="${w.id}">${esc(w.title)}</option>`).join("")}</select><select id="fs" style="width:auto"><option value="submitted">Bakılacaklar</option><option value="">Hepsi</option><option value="approved">Onaylananlar</option><option value="returned">Düzeltme istenenler</option><option value="draft">Taslaklar</option></select></div><div id="list"></div>`;
+    v.innerHTML = `<div class="row"><select id="fw" style="width:auto"><option value="">Bütün haftalar</option><option value="atolye">Sanat Atölyesi eserleri</option><option value="cikis">Çıkış kartları</option>${O.weeks.map((w) => `<option value="${w.id}">${esc(w.title)}</option>`).join("")}</select><select id="fs" style="width:auto"><option value="submitted">Bakılacaklar</option><option value="">Hepsi</option><option value="approved">Onaylananlar</option><option value="returned">Düzeltme istenenler</option><option value="draft">Taslaklar</option></select></div><div id="list"></div>`;
     const load = async () => {
       const { subs } = await api(`/api/t/submissions?week=${$("#fw").value}&status=${$("#fs").value}`);
       $("#list").innerHTML = subs.length ? subs.map(subCard).join("") : `<p class="muted" style="margin-top:20px">Bu filtrede teslim yok.</p>`;
@@ -139,7 +139,7 @@ const VIEW = {
       } else if (b.dataset.x === "subs") {
         const keys = [...new Set(d.subs.flatMap((s) => Object.keys(s.data)))];
         H = ["Kod", "Sube", "Ad", "Hafta", "Gorev", "Durum", "Puan", "OgretmenNotu", "TeslimZamani", ...keys];
-        R = d.subs.map((s) => [...base(s.student_id), wk[s.week_id] || (/^atolye-/.test(s.block_id) ? "Sanat Atölyesi" : s.week_id), s.block_id, ST[s.status], s.score || "", s.feedback || "", fmt(s.submitted_at), ...keys.map((k) => { const x = s.data[k]; return typeof x === "string" && /^\d+\.[0-9a-f]{16}$/.test(x) ? location.origin + "/img/" + x : x ?? ""; })]);
+        R = d.subs.map((s) => [...base(s.student_id), wk[s.week_id] || (/^atolye-/.test(s.block_id) ? "Sanat Atölyesi" : /^cikis-/.test(s.block_id) ? "Çıkış kartı" : s.week_id), s.block_id, ST[s.status], s.score || "", s.feedback || "", fmt(s.submitted_at), ...keys.map((k) => { const x = s.data[k]; return typeof x === "string" && /^\d+\.[0-9a-f]{16}$/.test(x) ? location.origin + "/img/" + x : x ?? ""; })]);
       } else if (b.dataset.x === "prog") {
         H = ["Kod", "Sube", "Ad", "Hafta", "TamamlanmaYuzdesi", "OkunanDersSayisi", "KontrolDenemeleri", "OyunSonuclari", "TamamlananAdim", "Ham"];
         R = d.prog.map((p) => { const dt = p.data; const les = Object.keys(dt).filter((k) => k.startsWith("les_")).reduce((a, k) => a + dt[k].length, 0); const quiz = Object.keys(dt).filter((k) => /^(quiz|chk)_/.test(k)).map((k) => Object.values(dt[k]).map((q) => q.tries).join("")).join(" "); const games = JSON.stringify(Object.fromEntries(Object.entries(dt).filter(([k]) => k.startsWith("game_") || k === "games").map(([k, x]) => [k, k === "games" ? Object.fromEntries(Object.entries(x).map(([g, r]) => [g, { ...r, pix: undefined }])) : x]))); const steps = Object.keys(dt).filter((k) => k.startsWith("steps_")).reduce((a, k) => a + Object.values(dt[k]).filter(Boolean).length, 0); return [...base(p.student_id), p.week_id ? (wk[p.week_id] || p.week_id) : "Genel (oyun köşesi)", dt.pct ?? "", les, quiz, games, steps, JSON.stringify({ ...dt, games: undefined })]; });
@@ -158,6 +158,7 @@ const VIEW = {
 function fieldLabel(weekId, blockId, k) {
   const w = O.weeks.find((x) => x.id === weekId); const b = w?.blocks.find((x) => x.id === blockId);
   if (k === "_chal") return "Meydan okuma";
+  if (/^cikis-/.test(blockId)) return { his: "Nasıl hissetti", ogrendim: "Ne öğrendi", sevdim: "En çok neyi sevdi", soru: "Aklındaki soru" }[k] || k;
   if (k === "eser") return "Eser"; if (k === "atolye") return "Lab / atölye";
   if (/^atolye-/.test(blockId)) return { eser: "Eser", ad: "Eserin adı", not: "Öğrencinin notu", atolye: "Atölye" }[k] || k;
   return b?.fields?.find((f) => f.k === k)?.label || k;

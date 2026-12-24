@@ -199,7 +199,7 @@ async function studentApi(req, env, url) {
     if (!me) return err("Öğrenci bulunamadı.", 401);
     const weeks = (await env.DB.prepare("SELECT id, ord, title, subtitle, color, date_label, blocks FROM weeks WHERE published=1 ORDER BY ord, id").all()).results
       .map((w) => { const bl = parse(w.blocks, []); const MN = { text: 2, lessons: 10, quiz: 4, game: 5, atolye: 12, lab: 20, task: 10, test: 10, video: 4, link: 2 }; return { ...w, blocks: undefined, mins: bl.reduce((x, b) => x + (MN[b.t] || 0), 0), steps: bl.filter((b) => MN[b.t]).length, tasks: bl.filter((b) => b.t === "task").length, tests: bl.filter((b) => b.t === "test").map((b) => b.key) }; });
-    const subs = (await env.DB.prepare("SELECT s.week_id, s.block_id, s.status, s.feedback, s.updated_at, CASE WHEN s.block_id LIKE 'atolye-%' THEN s.data END data, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' END) title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.updated_at DESC").bind(sid).all()).results
+    const subs = (await env.DB.prepare("SELECT s.week_id, s.block_id, s.status, s.feedback, s.updated_at, CASE WHEN s.block_id LIKE 'atolye-%' THEN s.data END data, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' WHEN s.block_id LIKE 'cikis-%' THEN 'Çıkış kartı' END) title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.updated_at DESC").bind(sid).all()).results
       .map((r) => r.data ? { ...r, data: parse(r.data, {}) } : r);
     const tests = (await env.DB.prepare("SELECT test FROM tests WHERE student_id=?").bind(sid).all()).results.map((t) => t.test);
     const prog = (await env.DB.prepare("SELECT week_id, data FROM progress WHERE student_id=?").bind(sid).all()).results.map((r) => ({ week_id: r.week_id, data: parse(r.data, {}) }));
@@ -332,9 +332,10 @@ async function teacherApi(req, env, url) {
   }
   if (p === "/api/t/submissions") {
     const wk = +url.searchParams.get("week") || 0, st = url.searchParams.get("status") || "";
-    let sql = "SELECT s.*, st.name, st.cls, st.nick, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' END) week_title FROM submissions s JOIN students st ON st.id=s.student_id LEFT JOIN weeks w ON w.id=s.week_id WHERE 1=1";
+    let sql = "SELECT s.*, st.name, st.cls, st.nick, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' WHEN s.block_id LIKE 'cikis-%' THEN 'Çıkış kartı' END) week_title FROM submissions s JOIN students st ON st.id=s.student_id LEFT JOIN weeks w ON w.id=s.week_id WHERE 1=1";
     const a = [];
     if (url.searchParams.get("week") === "atolye") sql += " AND s.block_id LIKE 'atolye-%'";
+    else if (url.searchParams.get("week") === "cikis") sql += " AND s.block_id LIKE 'cikis-%'";
     else if (wk) { sql += " AND s.week_id=?"; a.push(wk); }
     if (st) { sql += " AND s.status=?"; a.push(st); }
     sql += " ORDER BY s.updated_at DESC LIMIT 400";
@@ -352,7 +353,7 @@ async function teacherApi(req, env, url) {
     const st = await env.DB.prepare("SELECT id, cls, name, nick, created_at, last_seen FROM students WHERE id=?").bind(id).first();
     if (!st) return err("Öğrenci bulunamadı.", 404);
     const prog = (await all("SELECT p.week_id, p.data, w.title FROM progress p LEFT JOIN weeks w ON w.id=p.week_id WHERE p.student_id=?", id)).map((r) => ({ ...r, data: parse(r.data, {}) }));
-    const subs = (await all("SELECT s.*, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' END) week_title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.week_id, s.updated_at", id)).map((r) => ({ ...r, data: parse(r.data, {}) }));
+    const subs = (await all("SELECT s.*, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' WHEN s.block_id LIKE 'cikis-%' THEN 'Çıkış kartı' END) week_title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.week_id, s.updated_at", id)).map((r) => ({ ...r, data: parse(r.data, {}) }));
     const tests = await all("SELECT * FROM tests WHERE student_id=?", id);
     const events = await all("SELECT e.*, w.title week_title FROM events e LEFT JOIN weeks w ON w.id=e.week_id WHERE e.student_id=? ORDER BY e.id DESC LIMIT 400", id);
     const questions = await all("SELECT * FROM questions WHERE student_id=? ORDER BY id DESC", id);

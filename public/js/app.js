@@ -121,6 +121,86 @@ function bindTop() {
   $("#out").onclick = async () => { await api("/api/logout", {}).catch(() => {}); TOKEN = null; store.set("dsa-token", null); location.hash = "#giris"; route(); };
   $("#askBtn").classList.remove("hide");
   const av = $("#tAv"); if (av && ME0().avatar) drawAvatar(av, ME0().avatar);
+  startClock();
+}
+/* ================================================================ ders saati: 14.20-15.00 · teneffüs · 15.10-15.50 */
+const SLOTS = [{ ad: "1. ders", s: 14 * 60 + 20, e: 15 * 60 }, { ad: "Teneffüs", s: 15 * 60, e: 15 * 60 + 10, brk: true }, { ad: "2. ders", s: 15 * 60 + 10, e: 15 * 60 + 50 }];
+function classPhase(d = new Date()) {
+  const m = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; const k = SLOTS.findIndex((x) => m >= x.s && m < x.e); if (k < 0) return null;
+  const sl = SLOTS[k], left = sl.e - m; const total = k === 0 ? left + 40 : k === 1 ? 40 : left;
+  return { ...sl, k, left, total, last: k === 2 };
+}
+const today = () => new Date().toISOString().slice(0, 10);
+const POOL = () => { const out = []; Object.values(LESSONS).forEach((L) => L.forEach((x) => x.check && out.push(x.check))); Object.values(QUIZ).forEach((L) => L.forEach((q) => out.push([q[0], q[1], q[2], q[3] || ""]))); return out.concat(EXTRA_Q); };
+const EXTRA_Q = [
+  ["Renk çemberinde karşı karşıya duran renklere ne denir?", ["Tamamlayıcı renkler", "Benzer renkler", "Soğuk renkler"], 0, "Tamamlayıcı renkler yan yana gelince birbirini parlatır."],
+  ["Afişte en büyük yazı genellikle hangisi olmalı?", ["Slogan / başlık", "Tarih", "Okulun adresi"], 0, "Göz önce en büyük yazıyı okur."],
+  ["Piksel nedir?", ["Ekrandaki en küçük renkli kare", "Bir fırça türü", "Bir müzik aleti"], 0, "Bütün dijital resimler piksellerden oluşur."],
+  ["Animasyonda saniyede gösterilen resimlere ne denir?", ["Kare", "Katman", "Filtre"], 0, "Kare sayısı arttıkça hareket daha akıcı görünür."],
+  ["Seurat resimlerini neyle yapardı?", ["Küçük noktalarla", "Kalın siyah çizgilerle", "Kumaş parçalarıyla"], 0, "Bu tekniğe noktacılık denir."],
+  ["Mondrian hangi renkleri kullanırdı?", ["Kırmızı, sarı, mavi, siyah ve beyaz", "Sadece yeşil tonları", "Gökkuşağının bütün renkleri"], 0, "Ana renkler ve kalın siyah çizgiler."],
+  ["Op Art eserleri gözümüze nasıl görünür?", ["Hareket ediyormuş gibi", "Bulanık ve silik", "Sesli"], 0, "Op Art, gözü yanıltan desenlerle hareket etkisi yaratır."],
+  ["İnternetten bulduğun bir resmi kullanmadan önce ne yapmalısın?", ["Kullanım iznine bakıp kaynağını yazmalıyım", "Rengini değiştirip kendi resmim gibi kullanmalıyım", "Hiçbir şey, internetteki her şey serbesttir"], 0, "Her görselin bir sahibi vardır."],
+  ["Üçler kuralında ana nesneyi nereye koyarız?", ["Çizgilerin kesiştiği noktalara", "Tam köşeye", "Fotoğrafın dışına"], 0, "Kesişim noktaları fotoğrafı daha canlı yapar."],
+  ["Storyboard ne işe yarar?", ["Filmi çekmeden önce kare kare planlamaya", "Renkleri karıştırmaya", "Bilgisayarı kapatmaya"], 0, "Animasyon ve filmler önce storyboard'la planlanır."],
+  ["Bir logonun en önemli özelliği nedir?", ["Sade ve akılda kalıcı olması", "Çok sayıda küçük yazı içermesi", "Her gün değişmesi"], 0, "İyi logo bir bakışta tanınır."],
+  ["Kontrast neden önemlidir?", ["Yazının kolay okunması için", "Dosyanın küçük olması için", "Bilgisayarın hızlanması için"], 0, "Açık zemine koyu yazı, koyu zemine açık yazı."],
+];
+let clockOn = false, popOpen = false;
+function startClock() {
+  if (clockOn) return; clockOn = true;
+  const run = () => {
+    const P2 = classPhase();
+    $$("[data-clk]").forEach((c) => { c.innerHTML = !P2 ? "🕑 Ders 14.20'de başlar" : `🕑 <b>${P2.ad}</b> · ${Math.floor(P2.left)}:${String(Math.floor((P2.left % 1) * 60)).padStart(2, "0")} kaldı`; c.classList.toggle("warn", !!P2 && !P2.brk && P2.left <= 5); });
+    if (!TOKEN || !H || location.hash === "#karakterim") return;
+    if (!P2) return;
+    const d = today();
+    // son 4 dakika: kapanış ekranı
+    if (!P2.brk && P2.left <= 4) { if (!$("#closing")) closing(P2); return; } else $("#closing")?.remove();
+    // 2. dersin son 10 dakikası: çıkış kartı
+    if (P2.last && P2.left <= 10 && !store.get("dsa-exit-" + d) && !$("#exitcard") && !popOpen) return exitCard();
+    // sürpriz soru: her dersin 12. ve 25. dakikası civarında bir kez
+    if (!P2.brk && !popOpen && !$("#exitcard")) { const into = 40 - P2.left; for (const at of [12, 25]) { const k = `dsa-pq-${d}-${P2.k}-${at}`; if (into >= at && into < at + 3 && !store.get(k)) { store.set(k, "1"); popQuiz(); break; } } }
+  };
+  run(); setInterval(run, 1000);
+}
+function closing(P2) {
+  const d = document.createElement("div"); d.id = "closing"; d.className = "modal-bg";
+  d.innerHTML = P2.last ? `<div class="modal closing"><h2>⏰ Ders bitiyor!</h2><p class="lead">Bütün çalışmaların <b>otomatik kaydedildi</b>. Hiçbir şey kaybolmayacak. 👍</p><ol class="clist"><li>${store.get("dsa-exit-" + today()) ? "✅ Çıkış kartını doldurdun" : `📝 <a href="#" id="clEx">Çıkış kartını doldur</a>`}</li><li>🚪 Hesabından çık</li><li>🪑 Sandalyeni masanın altına it, masanı topla</li><li>💻 Bilgisayarı kapat</li></ol><button class="btn bigsave" id="clOut" style="width:100%">Hesabımdan çık 🚪</button></div>`
+    : `<div class="modal closing"><h2>☕ Teneffüs geliyor!</h2><p class="lead">Çalışmaların <b>otomatik kaydedildi</b>. 15.10'da kaldığın yerden devam edeceğiz.</p><button class="btn" id="clOk" style="width:100%">Tamam</button></div>`;
+  document.body.appendChild(d);
+  $("#clOut") && ($("#clOut").onclick = async () => { await api("/api/logout", {}).catch(() => {}); TOKEN = null; store.set("dsa-token", null); d.remove(); location.hash = "#giris"; route(); });
+  $("#clOk") && ($("#clOk").onclick = () => { d.remove(); d.id = "x"; const k = document.createElement("i"); k.id = "closing"; k.hidden = true; document.body.appendChild(k); });
+  $("#clEx") && ($("#clEx").onclick = (e) => { e.preventDefault(); d.remove(); exitCard(true); });
+}
+function exitCard(force = false) {
+  const d = document.createElement("div"); d.id = "exitcard"; d.className = "modal-bg";
+  d.innerHTML = `<div class="modal"><h2>📝 Çıkış kartı</h2><p>Dersten çıkmadan önce 1 dakikanı ayır. Cevapların sadece öğretmenine gider.</p>
+    <label>Bugün kendini nasıl hissettin?</label><div class="emo-row">${["😄", "🙂", "😐", "😕", "😣"].map((e) => `<button data-em="${e}">${e}</button>`).join("")}</div>
+    <label>1. Bugün ne öğrendim ya da yaptım?</label><input id="ex1" maxlength="200" placeholder="Bir cümle yaz">
+    <label>2. En çok neyi sevdim?</label><input id="ex2" maxlength="200">
+    <label>3. Aklımda kalan bir soru (varsa)</label><input id="ex3" maxlength="200">
+    <div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn2" id="exL">Sonra</button><button class="btn bigsave" id="exOk">Gönder ✅</button></div></div>`;
+  document.body.appendChild(d); let em = "";
+  $$("[data-em]", d).forEach((b) => b.onclick = () => { em = b.dataset.em; $$("[data-em]", d).forEach((x) => x.classList.toggle("on", x === b)); });
+  $("#exL", d).onclick = () => d.remove();
+  $("#exOk", d).onclick = async () => {
+    const a = $("#ex1", d).value.trim(); if (!em || a.length < 3) return toast("Bir yüz seç ve ilk soruyu yaz.");
+    try { await api("/api/submission", { weekId: 0, blockId: "cikis-" + today(), data: { his: em, ogrendim: a, sevdim: $("#ex2", d).value, soru: $("#ex3", d).value }, submit: true }); store.set("dsa-exit-" + today(), "1"); d.remove(); confetti(); toast("Teşekkürler! Çıkış kartın öğretmenine gitti."); }
+    catch (e) { toast(e.message); }
+  };
+}
+function popQuiz() {
+  const pool = POOL(); const q = pool[Math.floor(Math.random() * pool.length)]; if (!q) return; popOpen = true;
+  const d = document.createElement("div"); d.className = "modal-bg"; d.id = "popq";
+  d.innerHTML = `<div class="modal pop"><span class="pill" style="background:var(--gold)">⚡ Sürpriz soru!</span><h2 style="margin-top:10px">${esc(q[0])}</h2><div class="lopts">${q[1].map((o, j) => `<button class="opt" data-pq="${j}">${esc(o)}</button>`).join("")}</div><p class="lfb" id="pqf"></p><button class="btn" id="pqx" style="width:100%;margin-top:8px">Derse dön</button></div>`;
+  document.body.appendChild(d); let tries = 0;
+  $$("[data-pq]", d).forEach((b) => b.onclick = () => {
+    if ($(".opt.ok", d)) return; tries++; const j = +b.dataset.pq;
+    if (j === q[2]) { b.classList.add("ok"); $("#pqf", d).textContent = "✓ Doğru! " + (q[3] || ""); if (tries === 1) confetti(); event("popquiz", `ok:${tries}:${q[0].slice(0, 60)}`); const g0 = H?.prog.find((p) => p.week_id === 0); const n = ((g0?.data?.popq) || 0) + (tries === 1 ? 1 : 0); if (g0) g0.data.popq = n; api("/api/progress", { weekId: 0, data: { popq: n } }).catch(() => {}); }
+    else { b.classList.add("bad"); b.disabled = true; $("#pqf", d).textContent = "Bir daha dene!"; event("popquiz", `yanlis:${q[0].slice(0, 60)}`); }
+  });
+  $("#pqx", d).onclick = () => { d.remove(); popOpen = false; };
 }
 /* ================================================================ roller ve rozetler */
 const ROLES = [
@@ -149,6 +229,7 @@ const BADGES = [
   ["tezhip", "✨", "Müzehhip", "Tezhip Masası'nda bir şemse kaydet", (m) => !!m.atolye?.tezhip],
   ["dort", "👑", "Dört Sanatın Ustası", "Ebru, çini, kilim ve tezhibin hepsini yap", (m) => ["ebru", "cini", "kilim", "tezhip"].every((k) => m.atolye?.[k])],
   ["oyuncu", "🕹️", "Oyun Kâşifi", "3 farklı oyunu bitir", (m) => Object.keys(m.games || {}).length >= 3],
+  ["pq", "⚡", "Hızlı Düşünür", "3 sürpriz soruyu ilk denemede bil", (m) => (m.popq || 0) >= 3],
   ["bilgi", "💡", "Bilgi Kâşifi", "5 \"Biliyor muydun?\" bilgisini oku", (m) => (m.facts || 0) >= 5],
   ["onay", "✅", "Onaylı Sanatçı", "Öğretmeninden 3 onay al", (m, d) => d.approved >= 3],
   ["usta", "🏅", "Usta", "10 eser teslim et", (m, d) => d.works >= 10],
@@ -211,7 +292,7 @@ async function renderHome() {
   const MINS = { text: 2, lessons: 10, quiz: 4, game: 5, atolye: 12, lab: 20, task: 10, test: 10, video: 4, link: 2 };
   const tot = next ? next.mins || 0 : 0, remM = Math.round(tot * (1 - pct(next || {}) / 100));
   app.innerHTML = topbar(true) + `<main class="wrap">
-  ${next ? `<div class="wsticky" style="top:64px"><div class="wrow"><span class="pill" style="background:var(--gold)">Bu hafta</span><a href="#hafta-${next.id}" style="color:#fff;font-weight:800;text-decoration:none">${esc(next.title)}</a><b>%${pct(next)}</b><div class="wbar"><i style="width:${pct(next)}%"></i></div><span class="small">Kalan: ~${remM} dk · ${next.steps || 0} adım</span><button class="btn3" id="htim"></button><a class="btn" href="#hafta-${next.id}" style="text-decoration:none;padding:8px 16px">${pct(next) ? "Devam et" : "Başla"} →</a></div><div class="wtip" id="htip"></div></div>` : ""}
+  ${next ? `<div class="wsticky" style="top:64px"><div class="wrow"><span class="pill" style="background:var(--gold)">Bu hafta</span><a href="#hafta-${next.id}" style="color:#fff;font-weight:800;text-decoration:none">${esc(next.title)}</a><b>%${pct(next)}</b><div class="wbar"><i style="width:${pct(next)}%"></i></div><span class="small">Kalan: ~${remM} dk · ${next.steps || 0} adım</span><span class="clk" data-clk></span><a class="btn" href="#hafta-${next.id}" style="text-decoration:none;padding:8px 16px">${pct(next) ? "Devam et" : "Başla"} →</a></div><div class="wtip" id="htip"></div></div>` : ""}
   <section class="hello">
     <div><div class="herome"><a href="#karakterim" title="Karakterini değiştir"><canvas id="heroAv" width="150" height="150"></canvas></a><div><span class="pill" style="background:var(--gold)">${roleOf().ikon} ${esc(roleOf().ad)}</span><h1 style="margin:6px 0">Merhaba ${esc(String(H.me.name).split(" ")[0])}!</h1></div></div>
       <p>Bugün yeni bir şey üretmeye hazır mısın? Seviyen: <b style="color:var(--gold)">${LEVELS[lv]}</b>. ${lv < 4 ? "Görevleri teslim ettikçe yükseleceksin." : "Atölyenin imzalı ustasısın!"}</p>
@@ -232,7 +313,7 @@ async function renderHome() {
       <div class="in"><span class="small muted">${esc(w.date_label || "")}</span><strong>${esc(w.title)}</strong><span class="small">${esc(w.subtitle || "")}</span>
       <div class="bar" style="margin-top:auto"><i style="width:${p}%"></i></div><span class="small">${p >= 100 ? "Tamamlandı ✓" : p ? "%" + p + " tamam" : "Henüz başlamadın"}</span></div></a>`; }).join("")}</div></section>
 
-  ${H.subs.some((s) => !/^atolye-/.test(s.block_id)) ? `<section class="sec" id="teslimler"><h2>Teslimlerim</h2><p class="sub">Öğretmeninin notları burada görünür.</p><div class="sublist">${H.subs.filter((s) => !/^atolye-/.test(s.block_id)).map((s) => `<div class="sub-i"><div><b>${esc(s.title || "Hafta")}</b> · <span class="small muted">${esc(s.block_id)}</span></div>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`).join("")}</div></section>` : ""}
+  ${H.subs.some((s) => !/^(atolye|cikis)-/.test(s.block_id)) ? `<section class="sec" id="teslimler"><h2>Teslimlerim</h2><p class="sub">Öğretmeninin notları burada görünür.</p><div class="sublist">${H.subs.filter((s) => !/^(atolye|cikis)-/.test(s.block_id)).map((s) => `<div class="sub-i"><div><b>${esc(s.title || "Hafta")}</b> · <span class="small muted">${esc(s.block_id)}</span></div>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`).join("")}</div></section>` : ""}
 
   <section class="sec" id="lablar"><h2>Lab'lar</h2><p class="sub">Ürünlerini burada, panelin içinde yap: afiş, kart, karakter, animasyon, piksel sanatı… Kaydettiğin her eser öğretmenine gider ve portfolyona eklenir.</p>
     <div class="grid labgrid">${LABS.map((a) => `<a class="labcard" href="#lab-${a.key}" style="--c:${a.renk};text-decoration:none"><span class="lic">${a.ikon}</span><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="go">Lab'a gir →</span></a>`).join("")}</div></section>
@@ -269,7 +350,7 @@ async function renderHome() {
   if (["haftalar", "lablar", "rozetler", "atolyeler", "oyunlar", "galeri", "ders", "tebrik", "teslimler", "sorular"].includes(anchor)) $("#" + anchor)?.scrollIntoView();
   setAskCtx(["giris", "teslim", "ders", "oyun"]);
   if (!H.me.tour_done || !ME0().avatar) return renderOnboard();
-  const ht = $("#htim"); if (ht) { const tk = "dsa-timer-" + next.id; const tk2 = () => { if (!document.body.contains(ht)) return clearInterval(iv); const st = +(store.get(tk) || 0); if (!st) { ht.textContent = "⏱ Ders sayacını başlat (40 dk)"; $("#htip").innerHTML = `Bu haftanın adımları yaklaşık <b>${remM} dk</b> sürer. Sayacı başlat, sana süre rehberi göstereyim.`; return; } const left = Math.max(0, 2400 - Math.floor((Date.now() - st) / 1000)); ht.textContent = left ? `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} kaldı · Durdur` : "⏰ Süre doldu · Sıfırla"; $("#htip").innerHTML = left ? (remM > left / 60 ? `⚡ Kalan iş ~${remM} dk, süren ${Math.floor(left / 60)} dk. Önce ürün (Lab) adımını bitir!` : `👍 Yolundasın, süren yetiyor.`) : "Ders bitti, her şey kaydedildi."; }; const iv = setInterval(tk2, 1000); tk2(); ht.onclick = () => { store.set(tk, store.get(tk) ? null : String(Date.now())); tk2(); }; }
+  const ht = $("#htip"); if (ht) { const tk2 = () => { if (!document.body.contains(ht)) return clearInterval(iv); const P2 = classPhase(); ht.innerHTML = !P2 ? `Bu haftanın adımları yaklaşık <b>${remM} dk</b> sürer. Çalışmaların otomatik kaydedilir.` : P2.brk ? "☕ Teneffüs! Çalışmaların otomatik kaydedildi." : remM > P2.total ? `⚡ Bu haftanın işi ~${remM} dk, bugün ${Math.floor(P2.total)} dk dersimiz kaldı. Önce ürün (Lab) adımını yap!` : "👍 Süren yetiyor, haftanın adımlarına devam et."; }; const iv = setInterval(tk2, 5000); tk2(); }
   startFacts();
 }
 const roadIcon = (t) => { const m = [[/motif|kilim/i, "🧶"], [/sahne|tiyatro/i, "🎭"], [/telif|etik/i, "⚖️"], [/canva|nedir/i, "💻"], [/renk|ilke/i, "🎨"], [/tipograf|afiş/i, "🔤"], [/kart|gün/i, "💌"], [/farkındalık|sosyal/i, "📣"], [/ayra/i, "🔖"], [/yapay/i, "🤖"], [/motif|kilim/i, "🧶"], [/sergi/i, "🖼️"], [/storyboard|animasyon/i, "🎬"], [/logo|kampanya/i, "⭐"], [/sahne|tiyatro/i, "🎭"], [/piksel/i, "👾"], [/müze|sanatçı/i, "🏛️"], [/telif|etik/i, "⚖️"], [/minyatür/i, "🖌️"]]; return (m.find(([r]) => r.test(t)) || [0, "✨"])[1]; };
@@ -325,7 +406,7 @@ async function renderWeek(id) {
   const wk = W.week, P = W.progress || {}, SUB = {}; W.subs.forEach((s) => SUB[s.block_id] = s);
   const saveP = (data) => { Object.assign(P, data); return api("/api/progress", { weekId: id, data }).catch(() => {}); };
   app.innerHTML = topbar() + `<main class="wrap"><section class="whead" style="--c:${esc(wk.color)}"><a href="#haftalar" style="color:#cfc8f5">← Haftalar</a><br><span class="tag">${esc(wk.date_label || "")}</span><h1>${esc(wk.title)}</h1><p style="color:#e3defc;font-size:19px">${esc(wk.subtitle || "")}</p><div class="bar" style="max-width:420px"><i id="wpct" style="width:0%"></i></div></section>
-    <div class="wsticky" id="wst"><div class="wrow"><b id="wpt">%0</b><div class="wbar"><i id="wpct2"></i></div><span class="small" id="wrem"></span><button class="btn3" id="wtim">⏱ Ders sayacını başlat (40 dk)</button></div><div class="wsteps" id="wsteps"></div><div class="wtip" id="wtip"></div></div>
+    <div class="wsticky" id="wst"><div class="wrow"><b id="wpt">%0</b><div class="wbar"><i id="wpct2"></i></div><span class="small" id="wrem"></span><span class="clk" data-clk></span></div><div class="wsteps" id="wsteps"></div><div class="wtip" id="wtip"></div></div>
     <div id="blocks"></div></main><footer>Bitirdiğin her adım kendiliğinden kaydedilir.</footer>`;
   bindTop();
   const holder = $("#blocks"), dones = {};
@@ -334,18 +415,15 @@ async function renderWeek(id) {
   const steps = wk.blocks.filter((b) => MIN[b.t] && b.t !== "brief" && b.t !== "image");
   $("#wsteps").innerHTML = steps.map((b, i) => `<a href="#" class="wstep" data-go="${b.id}"><span class="n">${i + 1}</span><span>${esc(LBL(b))}<br><small>~${MIN[b.t]} dk</small></span></a>`).join("");
   $$("[data-go]").forEach((a) => a.onclick = (e) => { e.preventDefault(); document.getElementById("blk-" + a.dataset.go)?.scrollIntoView({ behavior: "smooth", block: "start" }); });
-  // ders sayacı: 40 dakikalık dersi adımlara böler ve sıradaki adımı önerir
-  const tk = "dsa-timer-" + id; let tmr = null;
+  // ders saatine göre rehber: kalan süreyi ve sıradaki adımı söyler
+  let tmr = null;
   const tick = () => {
-    const st = +(store.get(tk) || 0); const btn = $("#wtim"); if (!btn) return clearInterval(tmr);
-    if (!st) { btn.textContent = "⏱ Ders sayacını başlat (40 dk)"; return; }
-    const left = Math.max(0, 40 * 60 - Math.floor((Date.now() - st) / 1000)); const m = Math.floor(left / 60), sn = left % 60;
-    btn.textContent = left ? `⏱ ${m}:${String(sn).padStart(2, "0")} kaldı · Durdur` : "⏰ Süre doldu · Sıfırla";
-    const open = steps.filter((b) => !(dones[b.id] && dones[b.id]())); const need = open.reduce((a, b) => a + MIN[b.t], 0);
-    $("#wtip").innerHTML = !open.length ? "🎉 Bu haftanın bütün adımlarını bitirdin! Erken bitirdiysen Lab'larda yeni bir eser yap ya da Oyun Köşesi'ne geç." : left === 0 ? "Ders bitti. Kalan adımları bir sonraki derste ya da evde tamamlayabilirsin; her şey kaydedildi." : need > m ? `⚡ Kalan adımlar yaklaşık <b>${need} dk</b>, senin <b>${m} dk</b> var. <b>${esc(LBL(open.find((b) => b.t === "lab" || b.t === "atolye" || b.t === "task") || open[0]))}</b> adımına öncelik ver.` : `👍 Yolundasın. Sıradaki adım: <b>${esc(LBL(open[0]))}</b> (~${MIN[open[0].t]} dk).`;
+    if (!$("#wtip")) return clearInterval(tmr);
+    const P2 = classPhase(); const open = steps.filter((b) => !(dones[b.id] && dones[b.id]())); const need = open.reduce((a, b) => a + MIN[b.t], 0);
+    const m = P2 ? Math.floor(P2.total) : 0;
+    $("#wtip").innerHTML = !open.length ? "🎉 Bu haftanın bütün adımlarını bitirdin! Lab'larda yeni bir eser yap ya da Oyun Köşesi'ne geç." : !P2 ? `Sıradaki adım: <b>${esc(LBL(open[0]))}</b> (~${MIN[open[0].t]} dk). Her şey otomatik kaydediliyor.` : P2.brk ? "☕ Teneffüs! Çalışmaların otomatik kaydedildi. 15.10'da kaldığın yerden devam edersin." : need > m ? `⚡ Kalan adımlar ~<b>${need} dk</b>, bugün <b>${m} dk</b> dersimiz kaldı. Önce <b>${esc(LBL(open.find((b) => b.t === "lab" || b.t === "atolye" || b.t === "task") || open[0]))}</b> adımını yap.` : `👍 Yolundasın. Sıradaki adım: <b>${esc(LBL(open[0]))}</b> (~${MIN[open[0].t]} dk).`;
   };
-  $("#wtim").onclick = () => { const st = +(store.get(tk) || 0); store.set(tk, st ? null : String(Date.now())); if (!st) event("timer", "start", id); tick(); };
-  tmr = setInterval(tick, 1000);
+  tmr = setInterval(tick, 5000);
   const update = () => {
     const keys = Object.keys(dones); const n = keys.filter((k) => dones[k]()).length;
     const pct = keys.length ? Math.round(n / keys.length * 100) : 100;

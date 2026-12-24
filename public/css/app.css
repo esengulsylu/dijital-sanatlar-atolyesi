@@ -362,3 +362,11 @@ textarea.hl{border:3px solid #ff3d8b;background:#fff0f6}
 .uinfo{background:#f5f1ff;border-radius:12px;padding:10px 12px;font-size:14.5px;margin-top:8px}
 .atl-side{font-size:15px}
 .atl-side .btn2,.atl-side .btn{min-height:42px}
+.clk{background:rgba(255,255,255,.12);border-radius:12px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.clk.warn{background:#e8455b;color:#fff;animation:pulse 1.6s infinite}
+.modal.closing .lead{font-size:18px}
+.clist{font-size:20px;font-weight:800;line-height:1.9;padding-left:24px}
+.emo-row{display:flex;gap:8px}
+.emo-row button{font-size:34px;border:3px solid #e4def7;background:#fff;border-radius:16px;padding:4px 10px;cursor:pointer}
+.emo-row button.on{border-color:var(--pink);background:#fff0f6;transform:scale(1.1)}
+.modal.pop h2{font-size:24px}
