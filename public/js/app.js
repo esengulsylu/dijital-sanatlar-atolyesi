@@ -207,7 +207,10 @@ async function renderHome() {
   const next = H.weeks.find((w) => pct(w) < 100) || H.weeks[H.weeks.length - 1];
   const bd = badges(H.prog);
   const lv = levelOf(H.subs);
+  const MINS = { text: 2, lessons: 10, quiz: 4, game: 5, atolye: 12, lab: 20, task: 10, test: 10, video: 4, link: 2 };
+  const tot = next ? next.mins || 0 : 0, remM = Math.round(tot * (1 - pct(next || {}) / 100));
   app.innerHTML = topbar(true) + `<main class="wrap">
+  ${next ? `<div class="wsticky" style="top:64px"><div class="wrow"><span class="pill" style="background:var(--gold)">Bu hafta</span><a href="#hafta-${next.id}" style="color:#fff;font-weight:800;text-decoration:none">${esc(next.title)}</a><b>%${pct(next)}</b><div class="wbar"><i style="width:${pct(next)}%"></i></div><span class="small">Kalan: ~${remM} dk · ${next.steps || 0} adım</span><button class="btn3" id="htim"></button><a class="btn" href="#hafta-${next.id}" style="text-decoration:none;padding:8px 16px">${pct(next) ? "Devam et" : "Başla"} →</a></div><div class="wtip" id="htip"></div></div>` : ""}
   <section class="hello">
     <div><div class="herome"><a href="#karakterim" title="Karakterini değiştir"><canvas id="heroAv" width="150" height="150"></canvas></a><div><span class="pill" style="background:var(--gold)">${roleOf().ikon} ${esc(roleOf().ad)}</span><h1 style="margin:6px 0">Merhaba ${esc(String(H.me.name).split(" ")[0])}!</h1></div></div>
       <p>Bugün yeni bir şey üretmeye hazır mısın? Seviyen: <b style="color:var(--gold)">${LEVELS[lv]}</b>. ${lv < 4 ? "Görevleri teslim ettikçe yükseleceksin." : "Atölyenin imzalı ustasısın!"}</p>
@@ -265,6 +268,7 @@ async function renderHome() {
   if (["haftalar", "lablar", "rozetler", "atolyeler", "oyunlar", "galeri", "ders", "tebrik", "teslimler", "sorular"].includes(anchor)) $("#" + anchor)?.scrollIntoView();
   setAskCtx(["giris", "teslim", "ders", "oyun"]);
   if (!H.me.tour_done || !ME0().avatar) return renderOnboard();
+  const ht = $("#htim"); if (ht) { const tk = "dsa-timer-" + next.id; const tk2 = () => { if (!document.body.contains(ht)) return clearInterval(iv); const st = +(store.get(tk) || 0); if (!st) { ht.textContent = "⏱ Ders sayacını başlat (40 dk)"; $("#htip").innerHTML = `Bu haftanın adımları yaklaşık <b>${remM} dk</b> sürer. Sayacı başlat, sana süre rehberi göstereyim.`; return; } const left = Math.max(0, 2400 - Math.floor((Date.now() - st) / 1000)); ht.textContent = left ? `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} kaldı · Durdur` : "⏰ Süre doldu · Sıfırla"; $("#htip").innerHTML = left ? (remM > left / 60 ? `⚡ Kalan iş ~${remM} dk, süren ${Math.floor(left / 60)} dk. Önce ürün (Lab) adımını bitir!` : `👍 Yolundasın, süren yetiyor.`) : "Ders bitti, her şey kaydedildi."; }; const iv = setInterval(tk2, 1000); tk2(); ht.onclick = () => { store.set(tk, store.get(tk) ? null : String(Date.now())); tk2(); }; }
   startFacts();
 }
 const roadIcon = (t) => { const m = [[/motif|kilim/i, "🧶"], [/sahne|tiyatro/i, "🎭"], [/telif|etik/i, "⚖️"], [/canva|nedir/i, "💻"], [/renk|ilke/i, "🎨"], [/tipograf|afiş/i, "🔤"], [/kart|gün/i, "💌"], [/farkındalık|sosyal/i, "📣"], [/ayra/i, "🔖"], [/yapay/i, "🤖"], [/motif|kilim/i, "🧶"], [/sergi/i, "🖼️"], [/storyboard|animasyon/i, "🎬"], [/logo|kampanya/i, "⭐"], [/sahne|tiyatro/i, "🎭"], [/piksel/i, "👾"], [/müze|sanatçı/i, "🏛️"], [/telif|etik/i, "⚖️"], [/minyatür/i, "🖌️"]]; return (m.find(([r]) => r.test(t)) || [0, "✨"])[1]; };

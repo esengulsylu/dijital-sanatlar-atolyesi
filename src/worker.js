@@ -191,7 +191,7 @@ async function studentApi(req, env, url) {
     const me = await env.DB.prepare("SELECT id, cls, name, nick, tour_done FROM students WHERE id=?").bind(sid).first();
     if (!me) return err("Öğrenci bulunamadı.", 401);
     const weeks = (await env.DB.prepare("SELECT id, ord, title, subtitle, color, date_label, blocks FROM weeks WHERE published=1 ORDER BY ord, id").all()).results
-      .map((w) => { const bl = parse(w.blocks, []); return { ...w, blocks: undefined, tasks: bl.filter((b) => b.t === "task").length, tests: bl.filter((b) => b.t === "test").map((b) => b.key) }; });
+      .map((w) => { const bl = parse(w.blocks, []); const MN = { text: 2, lessons: 10, quiz: 4, game: 5, atolye: 12, lab: 20, task: 10, test: 10, video: 4, link: 2 }; return { ...w, blocks: undefined, mins: bl.reduce((x, b) => x + (MN[b.t] || 0), 0), steps: bl.filter((b) => MN[b.t]).length, tasks: bl.filter((b) => b.t === "task").length, tests: bl.filter((b) => b.t === "test").map((b) => b.key) }; });
     const subs = (await env.DB.prepare("SELECT s.week_id, s.block_id, s.status, s.feedback, s.updated_at, CASE WHEN s.block_id LIKE 'atolye-%' THEN s.data END data, COALESCE(w.title, CASE WHEN s.block_id LIKE 'atolye-%' THEN 'Sanat Atölyesi' END) title FROM submissions s LEFT JOIN weeks w ON w.id=s.week_id WHERE s.student_id=? ORDER BY s.updated_at DESC").bind(sid).all()).results
       .map((r) => r.data ? { ...r, data: parse(r.data, {}) } : r);
     const tests = (await env.DB.prepare("SELECT test FROM tests WHERE student_id=?").bind(sid).all()).results.map((t) => t.test);
