@@ -34,14 +34,44 @@ let TAB = "genel", O = null;
 async function main() {
   O = await api("/api/t/overview");
   app.innerHTML = `<header class="top"><div class="wrap"><span class="logo">Dijital Sanatlar Atölyesi · Öğretmen</span><div class="me"><a class="btn3" href="/" target="_blank" style="text-decoration:none;padding:10px 16px;border-radius:14px">Öğrenci ekranı</a><button class="btn3" id="out">Çıkış</button></div></div></header>
-  <main class="wrap"><div class="tabsT">${[["genel", "Genel bakış"], ["teslim", `Teslimler${O.pending ? ` (${O.pending})` : ""}`], ["test", "Testler"], ["hafta", "Haftalar ve içerik"], ["soru", `Sorular${O.qOpen ? ` (${O.qOpen})` : ""}`], ["duvar", "Başarılar duvarı"], ["veri", "Veriyi dışa aktar"]].map(([k, t]) => `<button data-t="${k}" class="${TAB === k ? "on" : ""}">${t}</button>`).join("")}</div><div id="view"></div></main>`;
+  <main class="wrap"><div class="tabsT">${[["genel", "Genel bakış"], ["teslim", `Teslimler${O.pending ? ` (${O.pending})` : ""}`], ["eser", "🖼️ Eser galerisi"], ["senlik", "🔬 Bilim şenliği seçkisi"], ["test", "Testler"], ["hafta", "Haftalar ve içerik"], ["soru", `Sorular${O.qOpen ? ` (${O.qOpen})` : ""}`], ["duvar", "Başarılar duvarı"], ["veri", "Veriyi dışa aktar"]].map(([k, t]) => `<button data-t="${k}" class="${TAB === k ? "on" : ""}">${t}</button>`).join("")}</div><div id="view"></div></main>`;
   $("#out").onclick = () => { TOKEN = null; store.set("dsa-teacher", null); login(); };
   $$("[data-t]").forEach((b) => b.onclick = () => { TAB = b.dataset.t; main(); });
   try { await VIEW[TAB]($("#view")); } catch (e) { $("#view").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 const taskBlocks = () => O.weeks.flatMap((w) => w.blocks.filter((b) => b.t === "task").map((b) => ({ w, b })));
 
+const TK = ["Göreve uygun", "Özgün / kendi emeği", "Okunaklı ve düzenli", "Emek ve özen görülüyor", "Sergiye hazır"];
+async function eserView(v, onlySel) {
+  const d = await api("/api/t/eserler"); let E = d.eserler; const cls = [...new Set(E.map((e) => e.cls))].sort(), labs = [...new Set(E.map((e) => e.data.atolye || "?"))].sort();
+  v.innerHTML = `${onlySel ? `<div class="box" style="margin-bottom:10px"><b>Bilim şenliği seçkisi:</b> Galeride ⭐ ile seçtiğin eserler burada. "Hepsini yazdır" ile A4 olarak basabilir, tek tek indirebilirsin.</div><div class="row"><button class="btn" id="prAll">🖨️ Hepsini A4 yazdır</button><button class="btn" id="prA3">🖨️ Hepsini A3 yazdır (poster)</button><button class="btn2" id="dlAll">⬇️ Hepsini indir</button></div>` : ""}
+    <div class="row" style="margin:10px 0"><select id="gC" style="width:auto"><option value="">Bütün şubeler</option>${cls.map((c) => `<option>${esc(c)}</option>`).join("")}</select><select id="gL" style="width:auto"><option value="">Bütün lab/atölyeler</option>${labs.map((c) => `<option>${esc(c)}</option>`).join("")}</select><select id="gS" style="width:auto"><option value="">Her durum</option><option value="submitted">Bakılacak</option><option value="approved">Onaylı</option><option value="returned">Düzeltme istendi</option></select><span class="small muted" id="gN"></span></div><div class="egal" id="gal"></div>`;
+  const draw = () => {
+    const c = $("#gC").value, l = $("#gL").value, st = $("#gS").value;
+    const L = E.filter((e) => (!onlySel || e.data._senlik) && (!c || e.cls === c) && (!l || e.data.atolye === l) && (!st || e.status === st));
+    $("#gN").textContent = L.length + " eser";
+    $("#gal").innerHTML = L.map((e) => `<div class="ecard ${e.data._senlik ? "sel" : ""}" data-e="${e.id}"><a href="/img/${esc(e.data.eser)}" target="_blank"><img src="/img/${esc(e.data.eser)}" loading="lazy" alt=""></a>
+      <div class="ein"><b>${esc(e.data.ad || "")}</b><span class="small">${esc(e.cls)} · ${esc(e.name)}</span><span class="small muted">${esc(e.data.atolye || "")} · ${esc(e.week_title || "")}</span>${e.data.not ? `<span class="small">💬 ${esc(e.data.not)}</span>` : ""}
+      ${e.data.kontrol ? `<span class="small" style="color:#11703a">Öğrenci kontrol listesi: ✓ ${esc(e.data.kontrol)}</span>` : ""}
+      <div class="tk">${TK.map((t) => `<label><input type="checkbox" data-tk="${esc(t)}" ${(e.data._tk || []).includes(t) ? "checked" : ""}>${esc(t)}</label>`).join("")}</div>
+      <div class="row">${e.status === "approved" ? `<span class="pill ok">Onaylı ✓</span>` : `<button class="btn" data-st="approved">Onayla</button>`}<button class="btn2" data-st="returned">Düzeltme iste</button><button class="btn2 star" data-sel>${e.data._senlik ? "⭐ Seçildi" : "☆ Şenliğe seç"}</button><a class="btn2" href="/img/${esc(e.data.eser)}" download="${esc((e.cls + "-" + e.name + "-" + (e.data.ad || "eser")).replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g, "_"))}.jpg">⬇️</a></div></div></div>`).join("") || "<p>Henüz eser yok.</p>";
+    $$("[data-e]").forEach((card) => { const e = E.find((x) => x.id === +card.dataset.e);
+      $$("[data-tk]", card).forEach((cb) => cb.onchange = async () => { e.data._tk = $$("[data-tk]", card).filter((x) => x.checked).map((x) => x.dataset.tk); await api("/api/t/flag", { id: e.id, tk: e.data._tk }); });
+      $("[data-sel]", card).onclick = async () => { e.data._senlik = !e.data._senlik; await api("/api/t/flag", { id: e.id, senlik: e.data._senlik }); draw(); };
+      $$("[data-st]", card).forEach((b) => b.onclick = async () => { const fb = b.dataset.st === "returned" ? window.prompt("Öğrenciye kısa not (ne düzeltmeli?)", e.feedback || "") : e.feedback || ""; if (fb === null) return; await api("/api/t/review", { id: e.id, status: b.dataset.st, feedback: fb, score: "" }); e.status = b.dataset.st; e.feedback = fb; draw(); });
+    });
+  };
+  ["#gC", "#gL", "#gS"].forEach((q) => $(q).onchange = draw); draw();
+  if (onlySel) {
+    const sel = () => E.filter((e) => e.data._senlik);
+    const pr = (size) => { const f = document.createElement("iframe"); f.style.cssText = "position:fixed;width:0;height:0;border:0"; document.body.appendChild(f); f.contentDocument.write(`<html><head><style>@page{size:${size};margin:8mm}body{font-family:Arial}div{page-break-after:always;text-align:center}img{max-width:100%;max-height:${size === "A3" ? "390mm" : "260mm"}}</style></head><body>${sel().map((e) => `<div><img src="${location.origin}/img/${esc(e.data.eser)}"><p>${esc(e.data.ad || "")} · ${esc(e.cls)} ${esc(e.name)}</p></div>`).join("")}</body></html>`); f.contentDocument.close(); setTimeout(() => { f.contentWindow.print(); setTimeout(() => f.remove(), 3000); }, 1500); };
+    $("#prAll").onclick = () => pr("A4"); $("#prA3").onclick = () => pr("A3");
+    $("#dlAll").onclick = () => sel().forEach((e, i) => setTimeout(() => { const a = document.createElement("a"); a.href = "/img/" + e.data.eser; a.download = `${e.cls}-${e.name}-${e.data.ad || "eser"}.jpg`; a.click(); }, i * 400));
+  }
+}
 const VIEW = {
+  async eser(v) { await eserView(v, false); },
+  async senlik(v) { await eserView(v, true); },
   /* ------------------------------------------------ genel */
   async genel(v) {
     const tb = taskBlocks();

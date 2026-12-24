@@ -221,6 +221,7 @@ const BADGES = [
   ["storyboard", "🗂️", "Hikâye Planlayıcı", "Storyboard Lab'da 6 kare planla", (m) => !!m.atolye?.storyboard],
   ["foto", "📷", "Göz Ustası", "Fotoğraf Lab'da bir fotoğraf düzenle", (m) => !!m.atolye?.foto],
   ["kinetik", "🔤", "Kelime Dansçısı", "Kinetik Yazı Lab'da bir eser kaydet", (m) => !!m.atolye?.kinetik],
+  ["senlik", "🔬", "Genç Bilim İnsanı", "Bilim Şenliği posterini teslim et", (m) => !!m.atolye?.senlik],
   ["usta", "🖼️", "Sanatçı Gibi", "Sanatçı Gibi lab'ında bir eser kaydet", (m) => !!m.atolye?.usta],
   ["oyunkart", "🎲", "Oyun Tasarımcısı", "Kendi oyununu tasarla (Maarifin Kalbinde Oyun)", (m) => !!m.atolye?.oyunkart],
   ["ebru", "💧", "Ebruzen", "Ebru Teknesi'nde bir eser kaydet", (m) => !!m.atolye?.ebru],
@@ -268,7 +269,7 @@ async function saveWork(canvas, meta, weekId, blockId, labBlock = false) {
   const up = await api("/api/upload", { mime: "image/jpeg", data, name: meta.atolye + ".jpg" });
   const bid = "atolye-" + meta.atolye + "-" + Date.now().toString(36);
   const nm = ATOLYE.find((a) => a.key === meta.atolye)?.ad || LABS.find((a) => a.key === meta.atolye)?.ad || meta.atolye;
-  await api("/api/submission", { weekId: weekId && labBlock ? weekId : 0, blockId: weekId && labBlock ? blockId : bid, data: { eser: up.ref, ad: meta.ad, not: meta.not, atolye: nm }, submit: true });
+  await api("/api/submission", { weekId: weekId && labBlock ? weekId : 0, blockId: weekId && labBlock ? blockId : bid, data: { eser: up.ref, ad: meta.ad, not: meta.not, atolye: nm, kontrol: (meta.kontrol || []).join(" · ") }, submit: true });
   const g0 = H?.prog.find((p) => p.week_id === 0); const at = { ...(g0?.data?.atolye || {}) }; at[meta.atolye] = (at[meta.atolye] || 0) + 1;
   if (g0) g0.data.atolye = at; else H?.prog.push({ week_id: 0, data: { atolye: at } });
   await api("/api/progress", { weekId: 0, data: { atolye: at } }).catch(() => {});

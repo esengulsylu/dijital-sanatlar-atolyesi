@@ -342,6 +342,15 @@ async function teacherApi(req, env, url) {
     const rows = await all(sql, ...a);
     return json({ subs: rows.map((r) => ({ ...r, data: parse(r.data, {}) })) });
   }
+  if (p === "/api/t/eserler") {
+    const rows = await all("SELECT s.id, s.student_id, s.week_id, s.block_id, s.status, s.feedback, s.updated_at, s.data, st.name, st.cls, COALESCE(w.title, 'Lab / Atölye') week_title FROM submissions s JOIN students st ON st.id=s.student_id LEFT JOIN weeks w ON w.id=s.week_id WHERE s.data LIKE '%\"eser\"%' ORDER BY s.updated_at DESC LIMIT 1000");
+    return json({ eserler: rows.map((r) => ({ ...r, data: parse(r.data, {}) })) });
+  }
+  if (p === "/api/t/flag" && m === "POST") {
+    const b = await body(req); const r = await env.DB.prepare("SELECT data FROM submissions WHERE id=?").bind(+b.id).first(); if (!r) return err("Teslim bulunamadı.", 404);
+    const d = parse(r.data, {}); if (b.senlik !== undefined) d._senlik = !!b.senlik; if (Array.isArray(b.tk)) d._tk = b.tk.slice(0, 10).map(String);
+    await env.DB.prepare("UPDATE submissions SET data=? WHERE id=?").bind(JSON.stringify(d), +b.id).run(); return json({ ok: true });
+  }
   if (p === "/api/t/review" && m === "POST") {
     const b = await body(req);
     if (!["approved", "returned", "submitted"].includes(b.status)) return err("Durum geçersiz.");

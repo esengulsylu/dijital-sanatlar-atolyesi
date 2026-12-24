@@ -1,5 +1,6 @@
 // Laboratuvarlar: öğrencinin haftalık ürününü panelin içinde yaptığı araçlar.
 // LAB_FN[key](el, { save, preset, start, brief }) — save(canvas, {ad, not, lab}) eseri öğretmene gönderir.
+import { senlik } from "./senlik.js";
 import { shell, pal, seg, bindPal, bindSeg, pointer, wireSave, noise, STAMP, STAMP_AD, KM } from "./atolye.js";
 
 const toast = (m) => window.toast && window.toast(m);
@@ -8,6 +9,7 @@ const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export const LABS = [
+  { key: "senlik", ad: "Bilim Şenliği Lab", renk: "#3da35d", kisa: "Bilgisayarsız, kâğıda basılan kolay deneyler: kartlarını ve veri tablonu yazdır, sonuç posterini hazırla.", ikon: "🔬" },
   { key: "usta", ad: "Sanatçı Gibi", renk: "#d7261e", kisa: "Kandinsky gibi şekillere şarkı söylet, Mondrian gibi böl, Seurat gibi nokta koy, Op Art ile gözü yanılt!", ikon: "🖼️" },
   { key: "tasarim", ad: "Tasarım Stüdyosu", renk: "#ff3d8b", kisa: "Afiş, kart, ayraç, logo, kitap kapağı, infografik… Yazı, şekil, motif ve resimle tasarla.", ikon: "🎨" },
   { key: "renk", ad: "Renk Lab", renk: "#ffc83d", kisa: "Renk çemberinde uyumlu paletini bul, okunurluğu (kontrast) ölç.", ikon: "🌈" },
@@ -350,7 +352,7 @@ function storyboard(el, mount) {
     <h4>Çekim türü (seçili kare)</h4>${seg("ck", [["genel", "Genel"], ["orta", "Orta"], ["yakin", "Yakın"]])}
     <p class="small muted">Her kareye sahneyi çiz (çöp adam yeterli!), altına ne olduğunu ve ne duyulduğunu yaz.</p>`,
     `<b>Storyboard (görsel senaryo):</b> Film ve animasyonlar çekilmeden önce kâğıda kare kare planlanır. Her karede <b>ne görünüyor</b>, <b>kamera nereden bakıyor</b> ve <b>ne duyuluyor</b> yazılır. Hikâyenin bir <b>başı, ortası ve sonu</b> olmalı.`, mount);
-  const st = S.q(".atl-stage"); st.innerHTML = `<div class="stage-top"><span>👉 Bitirince yeşil düğmeye bas, storyboard'un öğretmenine gitsin.</span><button class="btn bigsave" data-act="save2">✅ Bitirdim, kaydet</button></div><div class="sb">${Array.from({ length: N }, (_, i) => `<div class="sbc" data-i="${i}"><div class="sbh"><b>${i + 1}</b><span data-ckl="${i}">Genel çekim</span></div><canvas width="${W}" height="${H}"></canvas><textarea data-t="${i}" rows="2" placeholder="${["Başlangıç: Kim, nerede?", "Ne oluyor?", "Bir sorun çıkıyor", "Karakter ne yapıyor?", "Sorun çözülüyor", "Son: Mesajımız"][i]}"></textarea><input data-s="${i}" placeholder="Ses / konuşma"></div>`).join("")}</div><div class="atl-extra"></div>`;
+  const st = S.q(".atl-stage"); st.innerHTML = `<div class="stage-top"><span>👉 Bitirince yeşil düğmeye bas, storyboard'un öğretmenine gitsin.</span><button class="btn bigsave" data-act="save2">✅ Bitirdim, teslim et</button></div><div class="sb">${Array.from({ length: N }, (_, i) => `<div class="sbc" data-i="${i}"><div class="sbh"><b>${i + 1}</b><span data-ckl="${i}">Genel çekim</span></div><canvas width="${W}" height="${H}"></canvas><textarea data-t="${i}" rows="2" placeholder="${["Başlangıç: Kim, nerede?", "Ne oluyor?", "Bir sorun çıkıyor", "Karakter ne yapıyor?", "Sorun çözülüyor", "Son: Mesajımız"][i]}"></textarea><input data-s="${i}" placeholder="Ses / konuşma"></div>`).join("")}</div><div class="atl-extra"></div>`;
   let col = "#1b1536", cur = 0; const ck = Array(N).fill("genel"); const hist = [];
   st.querySelectorAll(".sbc").forEach((d) => {
     const c = d.querySelector("canvas"), x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.lineCap = x.lineJoin = "round"; let last = null; const i = +d.dataset.i;
@@ -636,4 +638,4 @@ function usta(el, mount) {
   wireSave(S, mount, () => { const c = document.createElement("canvas"); c.width = W; c.height = H; draw(c.getContext("2d"), performance.now()); return c; }, "usta");
 }
 
-export const LAB_FN = { usta, tasarim, renk, piksel, animasyon, storyboard, karakter, foto, kinetik, oyunkart };
+export const LAB_FN = { senlik, usta, tasarim, renk, piksel, animasyon, storyboard, karakter, foto, kinetik, oyunkart };

@@ -24,10 +24,10 @@ export function shell(el, a, toolsHtml, help) {
       <div class="atl-save">
         <label>Eserinin adı</label><input type="text" data-act="name" maxlength="60" placeholder="Örnek: Mavi lale karom">
         <label>Bu eserde ne denedin? (kısa)</label><textarea data-act="note" maxlength="400" placeholder="Hangi motifi, rengi neden seçtin?"></textarea>
-        <button class="btn" data-act="save" style="width:100%;margin-top:10px">Eserimi kaydet ve öğretmenime gönder</button><button class="btn2" data-act="png" style="width:100%;margin-top:6px">Bilgisayarıma indir</button>
+        <button class="btn" data-act="save" style="width:100%;margin-top:10px">Teslim et ✅</button><button class="btn2" data-act="png" style="width:100%;margin-top:6px">Bilgisayarıma indir</button>
       </div>
     </div>
-    <div class="atl-stage"><div class="stage-top"><span>👉 Bitirince yeşil düğmeye bas, eserin öğretmenine gitsin.</span><button class="btn bigsave" data-act="save2">✅ Bitirdim, kaydet</button></div><canvas class="atl-cv"></canvas><div class="atl-extra"></div></div>
+    <div class="atl-stage"><div class="stage-top"><span>👉 Bitirince yeşil düğmeye bas, eserin öğretmenine gitsin.</span><button class="btn bigsave" data-act="save2">✅ Bitirdim, teslim et</button></div><canvas class="atl-cv"></canvas><div class="atl-extra"></div></div>
   </div>`;
   return { cv: el.querySelector(".atl-cv"), q: (s) => el.querySelector(s), qa: (s) => [...el.querySelectorAll(s)] };
 }
@@ -55,23 +55,40 @@ export function pointer(cv, { down, move, up }) {
   cv.onpointermove = (e) => { if (on && move) move(pos(cv, e), e); };
   cv.onpointerup = cv.onpointercancel = (e) => { if (!on) return; on = false; up && up(pos(cv, e), e); };
 }
+const KONTROL = {
+  tasarim: ["Başlığım büyük ve kolay okunuyor", "Yazı ile arka plan renkleri birbirinden ayrılıyor", "Tasarım kendi emeğim, kopya değil", "Yazım hatası yok"],
+  renk: ["Paletimde en az 4 renk var", "Kontrast ölçerde yazım okunaklı çıktı", "Rozetime yazı ekledim"],
+  piksel: ["Çizimim ne olduğu anlaşılıyor", "En az 2 renk kullandım", "Kendi çizimim"],
+  animasyon: ["En az 4 kare çizdim", "Oynatınca hareket anlaşılıyor", "Kendi çizimim"],
+  storyboard: ["6 karenin hepsini çizdim", "Hikâyemin başı, ortası, sonu var", "Her kareye açıklama yazdım"],
+  karakter: ["Karakterime ad verdim", "Gücünü ve hikâyesini yazdım", "Renkleri kişiliğine uygun seçtim"],
+  foto: ["Fotoğrafta insan yüzü yok", "Ana nesne üçler çizgisine yakın", "Işığını/rengini düzenledim"],
+  kinetik: ["Yazım hatası yok", "Hareket mesajıma uygun", "Okunaklı renkler seçtim"],
+  oyunkart: ["Oyunumun adı var", "3 kuralı da yazdım", "Kim kazanır ve adil oyun kuralı yazılı", "Oyun alanını çizdim"],
+  usta: ["Sanatçının yöntemini kullandım", "Eserim kendi fikrim", "Eserime ad verdim"],
+  _: ["Eserim bitti, eksik yer yok", "Kendi emeğimle yaptım", "Ne yaptığımı bir cümleyle yazdım"],
+};
 export function wireSave(S, mount, getCanvas, key) {
   // Büyük kaydet düğmesi: ad ve not için ortada kocaman bir pencere açar (küçük öğrenciler kenardaki kutuyu görmeyebiliyor)
   S.q('[data-act="save2"]').onclick = () => {
     const d = document.createElement("div"); d.className = "modal-bg";
-    d.innerHTML = `<div class="modal"><h2>Eserini kaydet 🎉</h2><img src="${getCanvas().toDataURL("image/jpeg", 0.7)}" alt="Eserinin önizlemesi"><label>1. Eserine bir ad ver</label><input id="mName" maxlength="60" placeholder="Örnek: Mavi lale afişim" value="${esc(S.q('[data-act="name"]').value)}"><label>2. Ne yaptın, neden böyle yaptın? (bir cümle yeter)</label><textarea id="mNote" maxlength="400" rows="2" placeholder="Örnek: Lale motifi kullandım çünkü...">${esc(S.q('[data-act="note"]').value)}</textarea><div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn2" id="mX">Vazgeç</button><button class="btn bigsave" id="mOk">Öğretmenime gönder ✅</button></div></div>`;
+    d.innerHTML = `<div class="modal"><h2>Eserini kaydet 🎉</h2><img src="${getCanvas().toDataURL("image/jpeg", 0.7)}" alt="Eserinin önizlemesi"><label>1. Eserine bir ad ver</label><input id="mName" maxlength="60" placeholder="Örnek: Mavi lale afişim" value="${esc(S.q('[data-act="name"]').value)}"><label>2. Ne yaptın, neden böyle yaptın? (bir cümle yeter)</label><textarea id="mNote" maxlength="400" rows="2" placeholder="Örnek: Lale motifi kullandım çünkü...">${esc(S.q('[data-act="note"]').value)}</textarea><label>3. Kontrol listesi: hepsini işaretle</label><div class="klist">${(KONTROL[key] || KONTROL._).map((k, i) => `<label class="chk"><input type="checkbox" data-kl="${i}"><span>${esc(k)}</span></label>`).join("")}</div><div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn2" id="mX">Vazgeç</button><button class="btn bigsave" id="mOk" disabled>Teslim et ✅</button></div></div>`;
     document.body.appendChild(d); d.querySelector("#mName").focus();
+    const kl = [...d.querySelectorAll("[data-kl]")]; const ok = d.querySelector("#mOk");
+    kl.forEach((c) => c.onchange = () => { ok.disabled = !kl.every((x) => x.checked); ok.textContent = ok.disabled ? `Teslim et ✅ (${kl.filter((x) => x.checked).length}/${kl.length})` : "Teslim et ✅"; });
+    ok.textContent = `Teslim et ✅ (0/${kl.length})`;
     d.querySelector("#mX").onclick = () => d.remove();
-    d.querySelector("#mOk").onclick = () => { S.q('[data-act="name"]').value = d.querySelector("#mName").value; S.q('[data-act="note"]').value = d.querySelector("#mNote").value; d.remove(); S.q('[data-act="save"]').click(); };
+    d.querySelector("#mOk").onclick = () => { S.q('[data-act="name"]').value = d.querySelector("#mName").value; S.q('[data-act="note"]').value = d.querySelector("#mNote").value; S.kontrol = (KONTROL[key] || KONTROL._).slice(); d.remove(); S.q('[data-act="save"]').click(); };
   };
   S.q('[data-act="png"]').onclick = () => { const a = document.createElement("a"); a.download = key + "-eserim.png"; a.href = getCanvas().toDataURL("image/png"); a.click(); };
   S.q('[data-act="save"]').onclick = async (e) => {
+    if (!S.kontrol) { S.q('[data-act="save2"]').click(); return; }
     let ad = S.q('[data-act="name"]').value.trim(); const not = S.q('[data-act="note"]').value.trim();
     if (ad.length < 2) { ad = "Eserim " + new Date().toLocaleDateString("tr-TR"); S.q('[data-act="name"]').value = ad; }
     e.target.disabled = true; e.target.textContent = "Gönderiliyor…";
-    try { await mount.save(getCanvas(), { ad, not, atolye: key }); e.target.textContent = "Gönderildi ✓ Yeni bir eser daha yap!"; }
-    catch (er) { toast(er.message); e.target.textContent = "Eserimi kaydet ve öğretmenime gönder"; }
-    setTimeout(() => { e.target.disabled = false; e.target.textContent = "Eserimi kaydet ve öğretmenime gönder"; }, 2500);
+    try { await mount.save(getCanvas(), { ad, not, atolye: key, kontrol: S.kontrol || [] }); S.kontrol = null; e.target.textContent = "Gönderildi ✓ Yeni bir eser daha yap!"; }
+    catch (er) { toast(er.message); e.target.textContent = "Teslim et ✅"; }
+    setTimeout(() => { e.target.disabled = false; e.target.textContent = "Teslim et ✅"; }, 2500);
   };
 }
 // kâğıt / su dokusu (bir kez üretilip saklanır)
