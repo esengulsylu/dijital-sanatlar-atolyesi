@@ -1,6 +1,7 @@
 // Sanat Atölyeleri: Ebru, Çini, Kilim, Tezhip — tarayıcıda gerçek üretim.
 // Her atölye mount(el, { save }) ile açılır. save(canvas, { ad, not }) eseri öğretmene gönderir.
 
+import { startCarsi } from "./carsi.js";
 const toast = (m) => window.toast && window.toast(m);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -97,6 +98,7 @@ export function meydanCard(key, S, onAccept) {
   d.querySelector('[data-m="ok"]').onclick = () => { d.remove(); done.add(L.indexOf(pick)); S.meydan = pick[0] + " " + pick[1]; const b = S.q(".mdz-bar"); if (b) { b.hidden = false; b.querySelector("span").textContent = S.meydan; } onAccept && onAccept(); };
 }
 export function wireSave(S, mount, getCanvas, key) {
+  if (["ebru", "cini", "kilim", "tezhip"].includes(key)) try { startCarsi(S, key); } catch (e) { console.error(e); }
   // meydan okuma çubuğu + düğmesi
   const top = S.q(".stage-top");
   if (top && !S.q(".mdz-bar")) { top.insertAdjacentHTML("afterend", `<div class="mdz-bar" hidden>🎯 <span></span> <button class="lnk" data-act="mdzx">bırak</button></div>`); top.querySelector("span").insertAdjacentHTML("afterend", `<button class="btn2 mdz-btn" data-act="mdz">🎯 Meydan okuma</button>`); S.q('[data-act="mdz"]').onclick = () => meydanCard(key, S); S.q('[data-act="mdzx"]').onclick = () => { S.meydan = null; S.q(".mdz-bar").hidden = true; }; }
@@ -117,7 +119,7 @@ export function wireSave(S, mount, getCanvas, key) {
     let ad = S.q('[data-act="name"]').value.trim(); const not = S.q('[data-act="note"]').value.trim();
     if (ad.length < 2) { ad = "Eserim " + new Date().toLocaleDateString("tr-TR"); S.q('[data-act="name"]').value = ad; }
     e.target.disabled = true; e.target.textContent = "Gönderiliyor…";
-    try { await mount.save(getCanvas(), { ad, not, atolye: key, kontrol: S.kontrol || [], meydan: S.meydan || "" }); S.kontrol = null; const hadM = !!S.meydan; S.meydan = null; const mb = S.q(".mdz-bar"); if (mb) mb.hidden = true; e.target.textContent = "Gönderildi ✓ Yeni bir eser daha yap!"; setTimeout(() => meydanCard(key, S), hadM ? 1800 : 1400); }
+    try { await mount.save(getCanvas(), { ad, not, atolye: key, kontrol: S.kontrol || [], meydan: S.meydan || "" }); S.kontrol = null; const hadM = !!S.meydan; S.meydan = null; const mb = S.q(".mdz-bar"); if (mb) mb.hidden = true; e.target.textContent = "Gönderildi ✓ Yeni bir eser daha yap!"; if (!(S.afterSave && S.afterSave())) setTimeout(() => meydanCard(key, S), hadM ? 1800 : 1400); }
     catch (er) { toast(er.message); e.target.textContent = "Teslim et ✅"; }
     setTimeout(() => { e.target.disabled = false; e.target.textContent = "Teslim et ✅"; }, 2500);
   };

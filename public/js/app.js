@@ -4,6 +4,7 @@ import { ATOLYE, ATOLYE_FN } from "./atolye.js";
 import { LABS, LAB_FN, PRESETS, drawAvatar } from "./labs.js";
 import { YEAR_WEEKS } from "./weeks.js";
 import { proje, PRJ_INFO } from "./proje.js";
+import { rutbe } from "./carsi.js";
 import { ART } from "./lessonart.js";
 let curStop = null;
 const stopScene = () => { if (curStop) { try { curStop(); } catch {} curStop = null; } };
@@ -111,6 +112,12 @@ async function renderLogin() {
 /* ================================================================ ortak üst çubuk */
 function levelOf(subs) { const n = subs.filter((s) => s.status !== "draft").length; return n >= 16 ? 4 : n >= 10 ? 3 : n >= 5 ? 2 : n >= 2 ? 1 : 0; }
 const ME0 = () => H?.prog.find((p) => p.week_id === 0)?.data || {};
+// Çarşı oyunu (atölye siparişleri) verisi: akçe ve tamamlanan siparişler
+Object.defineProperty(window, "DSA_ME", { get: () => H?.me, configurable: true });
+window.DSA_GAME = {
+  get: () => ({ akce: ME0().akce || 0, usta: ME0().usta || {} }),
+  set: (patch) => { let g0 = H?.prog.find((p) => p.week_id === 0); if (!g0 && H) { g0 = { week_id: 0, data: {} }; H.prog.push(g0); } if (g0) Object.assign(g0.data, patch); api("/api/progress", { weekId: 0, data: patch }).catch(() => {}); },
+};
 const roleOf = () => ROLES.find((r) => r.k === ME0().role) || ROLES[0];
 function topbar(home = false) {
   const lv = H ? levelOf(H.subs) : 0;
@@ -237,6 +244,8 @@ const BADGES = [
   ["meydan10", "🔥", "Durdurulamaz", "10 meydan okuma kartını tamamla", (m) => (m.meydan || 0) >= 10],
   ["proje1", "🧭", "Konu Avcısı", "TÜBİTAK Proje Lab'da konunu seç (2 adım)", (m) => (m.proje_adim || 0) >= 2],
   ["proje", "🧪", "Genç Araştırmacı", "TÜBİTAK Proje Lab'ın 8 adımını bitir", (m) => (m.proje_adim || 0) >= 8],
+  ["akce", "🪙", "Ahi Esnafı", "Çarşı siparişlerinden 100 akçe kazan", (m) => (m.akce || 0) >= 100],
+  ["icazet", "📜", "İcazetli Usta", "Bir atölyede 4 siparişi tamamlayıp Usta ol", (m) => Object.values(m.usta || {}).some((a) => a.length >= 4)],
   ["pq", "⚡", "Hızlı Düşünür", "3 sürpriz soruyu ilk denemede bil", (m) => (m.popq || 0) >= 3],
   ["bilgi", "💡", "Bilgi Kâşifi", "5 \"Biliyor muydun?\" bilgisini oku", (m) => (m.facts || 0) >= 5],
   ["onay", "✅", "Onaylı Sanatçı", "Öğretmeninden 3 onay al", (m, d) => d.approved >= 3],
@@ -341,8 +350,8 @@ async function renderHome() {
   <section class="sec" id="rozetler"><h2>Rozet vitrinim</h2><p class="sub">${badgeState().filter((b) => b.on).length} / ${BADGES.length} rozet. Kilitli rozetlerin altında nasıl kazanacağın yazıyor.</p>
     <div class="badges">${badgeState().map((b) => `<div class="bdg ${b.on ? "on" : ""}"><span class="bic">${b.on ? b.ic : "🔒"}</span><b>${esc(b.ad)}</b><span class="small">${esc(b.nasil)}</span></div>`).join("")}</div></section>
 
-  <section class="sec" id="atolyeler"><h2>Sanat Atölyeleri</h2><p class="sub">Geleneksel sanatları bilgisayarda gerçekten yap: ebru teknesi, çini karosu, kilim tezgâhı, tezhip masası. Bitirdiğin eser öğretmenine gider.</p>
-    <div class="grid">${ATOLYE.map((a) => `<a class="atcard" href="#atolye-${a.key}" style="--c:${a.renk};text-decoration:none"><canvas data-atp="${a.key}" width="360" height="200" aria-hidden="true"></canvas><div class="in"><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="small" style="opacity:.8">${esc(a.ipucu)}</span><span class="go">Atölyeye gir →</span></div></a>`).join("")}</div>
+  <section class="sec" id="atolyeler"><h2>Sanat Atölyeleri</h2><p class="sub">Geleneksel sanatları bilgisayarda gerçekten yap: ebru teknesi, çini karosu, kilim tezgâhı, tezhip masası. <b>🛍️ Çarşı siparişleri:</b> Müşterilerin isteklerini yap, akçe kazan, Çıraklıktan Ustalığa yüksel!</p><div class="crs-cuzdan">🪙 <b>${ME0().akce || 0}</b> akçe · ${ATOLYE.map((a) => { const n = (ME0().usta?.[a.key] || []).length; const r = rutbe(n); return `${esc(a.ad.split(" ")[0])}: ${r[2]} ${r[1]} (${n}/6)`; }).join(" · ")}</div>
+    <div class="grid">${ATOLYE.map((a) => `<a class="atcard" href="#atolye-${a.key}" style="--c:${a.renk};text-decoration:none"><canvas data-atp="${a.key}" width="360" height="200" aria-hidden="true"></canvas><div class="in"><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="small" style="opacity:.8">${esc(a.ipucu)}</span><span class="go">${(ME0().usta?.[a.key] || []).length ? `${rutbe((ME0().usta[a.key]).length)[2]} ${rutbe((ME0().usta[a.key]).length)[1]} · siparişlere devam →` : "🛍️ Sipariş al, atölyeye gir →"}</span></div></a>`).join("")}</div>
     ${myWorks().length ? `<h3 style="color:#fff;margin-top:26px">Eserlerim</h3>${workGrid(myWorks())}` : ""}</section>
 
   <section class="sec" id="oyunlar"><h2>Oyun Köşesi</h2><p class="sub">Yarış yok, puan tablosu yok. Oyna, keşfet, rozetini al!</p>
