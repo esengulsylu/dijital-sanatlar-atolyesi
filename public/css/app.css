@@ -615,3 +615,16 @@ header.top .nav a span{font-size:18px!important}
 .hello h1{font-size:clamp(30px,4vw,52px)}
 @media(max-width:760px){header.top .nav{justify-content:flex-start}}
 .wsticky{top:var(--hh,100px)!important}.pj-top{top:var(--hh,100px)!important}
+/* 3D Sanat Çarşısı ana menü */
+.h3d-wrap{position:relative;height:calc(100vh - var(--hh,100px));min-height:520px;margin:0 calc(50% - 50vw);overflow:hidden;background:#1a1236}
+.h3d{position:absolute;inset:0}.h3d canvas{display:block}.h3d-labels{position:absolute;inset:0}
+.h3d-yuk{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px}
+.h3d-lb{pointer-events:auto;cursor:pointer;background:rgba(27,21,54,.82);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:14px;padding:5px 12px;text-align:center;display:flex;flex-direction:column;transition:transform .15s,background .15s;backdrop-filter:blur(4px);white-space:nowrap}
+.h3d-lb b{font-size:15px}.h3d-lb small{font-size:11px;opacity:.85}.h3d-lb.on,.h3d-lb:hover{background:#ffc83d;color:#1b1536;transform:scale(1.15);border-color:#fff}
+.h3d-ust{position:absolute;left:18px;top:16px;display:flex;gap:12px;align-items:center;background:rgba(27,21,54,.75);backdrop-filter:blur(6px);border-radius:20px;padding:8px 16px 8px 8px;color:#fff;border:1px solid rgba(255,255,255,.2)}
+.h3d-ust b{font-size:22px;display:block}.h3d-ust span{font-size:13px;opacity:.9}.h3d-av canvas{width:64px;height:64px;border-radius:50%;background:#2b2160;display:block}
+.h3d-hafta{position:absolute;right:18px;top:16px;width:300px;background:linear-gradient(135deg,var(--c),#7a4ea3);border-radius:20px;padding:14px 16px;color:#fff;text-decoration:none;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.35)}
+.h3d-hafta b{font-size:19px;line-height:1.2}.h3d-hafta .btn{align-self:flex-start}.h3d-hafta .wbar{background:rgba(255,255,255,.3)}.h3d-hafta .wtip{font-size:12px;opacity:.9}
+.h3d-alt{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:rgba(27,21,54,.75);backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:6px 8px 6px 18px;font-size:14px;white-space:nowrap}
+@media(max-width:800px){.h3d-hafta{top:auto;bottom:70px;right:12px;left:12px;width:auto}.h3d-ust{left:10px;top:10px}.h3d-alt span{display:none}}
+footer{position:relative}
