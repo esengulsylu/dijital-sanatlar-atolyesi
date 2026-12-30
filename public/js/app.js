@@ -418,14 +418,17 @@ async function renderHome() {
   const hub3 = `<div class="h3d-wrap"><div id="h3d" class="h3d"><div class="h3d-yuk">🏙️ Sanat Çarşısı yükleniyor…</div></div>
     <div class="h3d-ust"><a href="#karakterim" class="h3d-av" title="Karakterini değiştir"><canvas id="heroAv" width="150" height="150"></canvas></a><div><b>Merhaba ${esc(String(H.me.name).split(" ")[0])}!</b><span>${roleOf().ikon} ${esc(roleOf().ad)} · ${LEVELS[lv]} · 🏅 ${badgeState().filter((b) => b.on).length}</span></div></div>
     ${next ? `<a class="h3d-hafta" href="#hafta-${next.id}" style="--c:${esc(next.color)}"><small>Şimdi sırada · ${esc(next.date_label || "")}</small><b>${esc(next.title)}</b><div class="wbar"><i style="width:${pct(next)}%"></i></div><span class="btn">${pct(next) ? "Devam et" : "Başla"} →</span><div class="wtip" id="htip"></div></a>` : ""}
-    <div class="h3d-alt"><span>🖱️ Sürükle: çarşıyı döndür · Tekerlek: yakınlaş · <b>Bir binaya tıkla!</b></span><button class="btn2 sm" data-gor="kutu">🔲 Basit görünüm</button></div></div>`;
+    <div class="h3d-alt"><span>⌨️ <b>WASD / oklar</b>: yürü · 🖱️ <b>Yere tıkla</b>: oraya git · <b>Sürükle</b>: kamerayı döndür · Kapıya git: <b>E</b> ile gir</span><button class="btn2 sm" data-gor="kutu">🔲 Basit görünüm</button></div></div>`;
   app.innerHTML = topbar(true) + `<main class="wrap">${SEC[sec] ? `<div class="secbar"><a class="btn2 geri" href="#ana">← Ana menü</a><h1>${SEC[sec][0]} ${SEC[sec][1]}</h1></div>${P[sec]}` : g3 ? hub3 : hub + (webgl ? `<p style="text-align:center"><button class="btn2" data-gor="3d">🏙️ 3D Sanat Çarşısı görünümüne geç</button></p>` : "")}
   </main><footer>Dijital Sanatlar Atölyesi · ODTÜ Geliştirme Vakfı Okulları · Bu atölyede yaptığın her şey yalnızca öğretmenine görünür.</footer>`;
   bindTop();
   $$("[data-gor]").forEach((b) => b.onclick = () => { store.set("dsa-gorunum", b.dataset.gor); renderHome(); });
   if (g3) {
     const L0 = Object.entries(SEC).map(([k, [ic, ad, c]]) => [k, ic, ad, c, DURUM[k] || ""]); L0.splice(Math.floor(L0.length / 2), 0, ["carsi", "🛒", "Çarşı", "#c8302e", `🪙 ${akceNow()} akçe`]); const SL = L0.map(([key, ikon, ad, renk, durum]) => ({ key, ikon, ad: ad.replace("Eserlerim ve teslimlerim", "Eserlerim"), renk, durum }));
-    import("./hub3d.js?v=15").then(({ mountHub }) => { const box = $("#h3d"); if (!box) return; box.querySelector(".h3d-yuk")?.remove(); mountHub(box, { sections: SL, onGo: (k) => { location.hash = "#" + k; }, onLow: () => toast("Bu bilgisayarda 3D yavaş çalışıyor. Alttaki 'Basit görünüm' düğmesiyle kutulara geçebilirsin.") }); })
+    const GIK = { simetri: "🪞", motif: "🧩", ebru: "💧", afis: "🔎", piksel: "👾" };
+    const w3 = { usta: ME0().usta || {}, games: GAMES.map((g) => ({ key: g.key, ad: g.ad, renk: g.renk, ikon: (g.ad.match(/^\p{Extended_Pictographic}/u) || [GIK[g.key] || "🎮"])[0] })), eserler: myWorks().map((w) => ({ ref: w.data.eser, ad: w.data.ad, atolye: w.data.atolye })), rozetler: badgeState(), labs: LABS.map((l) => ({ key: l.key, ad: l.ad, ikon: l.ikon, renk: l.renk })) };
+    let st3 = null; try { st3 = JSON.parse(sessionStorage.getItem("dsa-3d") || "null"); } catch {}
+    import("./hub3d.js?v=16").then(({ mountWorld }) => { const box = $("#h3d"); if (!box) return; box.querySelector(".h3d-yuk")?.remove(); mountWorld(box, { sections: SL, avatar: ME0().avatar || {}, ad: String(H.me.name).split(" ")[0], data: w3, state: st3, save: (v) => { try { sessionStorage.setItem("dsa-3d", JSON.stringify(v)); } catch {} }, onGo: (k) => { location.hash = "#" + k; }, onLow: () => toast("Bu bilgisayarda 3D yavaş çalışıyor. Alttaki 'Basit görünüm' düğmesiyle kutulara geçebilirsin.") }); })
       .catch((e) => { console.error(e); store.set("dsa-gorunum", "kutu"); renderHome(); });
   }
   $$("canvas[data-art]").forEach((c) => paint(c, c.dataset.art, +c.dataset.seed));

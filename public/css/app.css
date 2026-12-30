@@ -628,3 +628,13 @@ header.top .nav a span{font-size:18px!important}
 .h3d-alt{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:rgba(27,21,54,.75);backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:6px 8px 6px 18px;font-size:14px;white-space:nowrap}
 @media(max-width:800px){.h3d-hafta{top:auto;bottom:70px;right:12px;left:12px;width:auto}.h3d-ust{left:10px;top:10px}.h3d-alt span{display:none}}
 footer{position:relative}
+/* 3D dünya: karakter adı, etkileşim ipucu, oda başlığı */
+.h3d-isim{background:rgba(27,21,54,.75);color:#fff;font-weight:900;font-size:13px;border-radius:999px;padding:2px 10px;pointer-events:none;white-space:nowrap}
+.h3d-ipucu{pointer-events:auto;cursor:pointer;background:#ffc83d;color:#1b1536;font-weight:900;border-radius:14px;padding:6px 14px;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:crsBob 1.2s ease-in-out infinite;white-space:nowrap;font-size:15px}
+.h3d-ipucu small{font-weight:700;font-size:11px}
+.h3d-oda{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:rgba(27,21,54,.8);color:#fff;border-radius:16px;padding:8px 18px;text-align:center;display:flex;flex-direction:column;pointer-events:none;opacity:0}
+.h3d-oda b{font-size:20px}.h3d-oda span{font-size:13px;opacity:.85}.h3d-oda.gel{animation:odaGel 4s forwards}
+@keyframes odaGel{0%{opacity:0;transform:translate(-50%,-10px)}10%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:.0}}
+.h3d-lb.ist{padding:3px 9px}.h3d-lb.ist b{font-size:13px}
+.h3d-lb.kucuk{opacity:.0;transform:scale(.8)}.h3d-lb.kucuk.on{opacity:1;transform:scale(1.1)}.h3d-lb.kilit{background:rgba(60,60,70,.85)}.h3d-lb.on2{border-color:#ffc83d}
+.h3d-kap{pointer-events:none}.h3d-kap>*{pointer-events:auto}
