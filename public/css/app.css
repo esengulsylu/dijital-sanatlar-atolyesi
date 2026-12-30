@@ -595,3 +595,23 @@ textarea.hl{border:3px solid #ff3d8b;background:#fff0f6}
 .tm-sec .dogru{background:#2f8a4a!important;color:#fff}.tm-sec .yanlis{background:#c8302e!important;color:#fff}
 /* matrakçı */
 .mt{background:#fff8ec;border-radius:16px}.mt-cv{width:100%;max-width:760px;border-radius:8px;cursor:crosshair;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+/* ===== yeni düzen: ana menü + simgeli üst menü ===== */
+header.top .nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;justify-content:center}
+header.top .nav a{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:800;white-space:nowrap;text-decoration:none;color:#e3defc!important}
+header.top .nav a span{font-size:20px;line-height:1}header.top .nav a.on{background:rgba(255,255,255,.18);color:#fff!important}
+header.top .nav a.nav-erken{background:#ffc83d;color:#1b1536!important}header.top .nav a.nav-erken.on{outline:3px solid #fff}
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:6px 0 30px}
+.hub-t{background:var(--c);border-radius:22px;padding:18px 18px 16px;text-decoration:none;color:#fff;display:flex;flex-direction:column;gap:4px;min-height:130px;box-shadow:0 8px 0 rgba(0,0,0,.25);transition:transform .15s, box-shadow .15s;position:relative;overflow:hidden}
+.hub-t:hover{transform:translateY(-4px);box-shadow:0 12px 0 rgba(0,0,0,.25)}.hub-t:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.hub-t:after{content:"";position:absolute;right:-30px;bottom:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.15)}
+.hub-i{font-size:46px;line-height:1}.hub-t b{font-size:21px;text-shadow:0 2px 0 rgba(0,0,0,.2)}.hub-t small{font-size:13px;font-weight:700;opacity:.95}
+.hub-carsi{grid-column:span 2;background:linear-gradient(120deg,#e5b42c,#c8302e)}@media(max-width:520px){.hub-carsi{grid-column:span 1}}
+.secbar{display:flex;align-items:center;gap:14px;margin:18px 0 6px;flex-wrap:wrap}.secbar h1{margin:0;color:#fff;font-size:32px}.secbar .geri{text-decoration:none;font-weight:900;font-size:16px;padding:10px 16px}
+.secbar + section.sec, .secbar + * {margin-top:6px}.secbar + section.sec > h2{display:none}
+header.top .wrap{flex-wrap:wrap;row-gap:0}
+header.top .nav{order:3;flex:0 0 100%;flex-wrap:nowrap!important;justify-content:center;padding:4px 0 6px;border-top:1px solid rgba(255,255,255,.1);margin-top:6px}
+header.top .nav a{flex-direction:row!important;gap:6px!important;font-size:14px!important;padding:6px 12px!important}
+header.top .nav a span{font-size:18px!important}
+.hello h1{font-size:clamp(30px,4vw,52px)}
+@media(max-width:760px){header.top .nav{justify-content:flex-start}}
+.wsticky{top:var(--hh,100px)!important}.pj-top{top:var(--hh,100px)!important}

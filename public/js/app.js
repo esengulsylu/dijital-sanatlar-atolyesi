@@ -149,11 +149,12 @@ function topbar(home = false) {
   const lv = H ? levelOf(H.subs) : 0;
   return `<header class="top"><div class="wrap">
     <a class="logo" href="#ana">${LOGO}<span>Dijital Sanatlar Atölyesi</span></a>
-    ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#erken" class="nav-erken">⚡ Erken bitirdim</a><a href="#lablar">Lab'lar</a><a href="#atolyeler">Atölyeler</a><a href="#rozetler">Rozetler</a><a href="#oyunlar">🎮 Oyunlar</a><a href="#carsi">🛒 Çarşı</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
+    <nav class="nav">${[["ana", "🏠", "Ana menü"], ["haftalar", "📅", "Haftalar"], ["atolyeler", "🎨", "Atölyeler"], ["lablar", "🧪", "Lab'lar"], ["oyunlar", "🎮", "Oyunlar"], ["carsi", "🛒", "Çarşı"], ["erken", "🚀", "Erken bitirdim"]].map(([h, i, t]) => { const cur = location.hash.slice(1) || "ana"; const on = cur === h || (h === "haftalar" && cur.startsWith("hafta-")) || (h === "atolyeler" && cur.startsWith("atolye-")) || (h === "lablar" && cur.startsWith("lab-")) || (h === "oyunlar" && cur.startsWith("oyun-")) || (h === "erken" && cur === "proje"); return `<a href="#${h}" class="${on ? "on" : ""} ${h === "erken" ? "nav-erken" : ""}"><span>${i}</span>${t}</a>`; }).join("")}</nav>
     <div class="me"><a href="#carsi" class="cuz-top" title="Çarşı Mağazası">🪙 <b data-cuzdan>${H ? akceNow() : 0}</b></a><canvas id="tAv" width="44" height="44" class="tav" aria-hidden="true" ${H && cerceve() ? `style="border:4px solid transparent;background:${cerceve()} border-box;border-radius:50%"` : ""}></canvas><span><b>${esc(H?.me?.name || "")}</b>${H && ME0().lonca ? ` ${LONCALAR.find((l) => l.key === ME0().lonca)?.ikon || ""}` : ""}<br><span class="small" style="opacity:.8">${H && unvan() ? esc(unvan()) : esc(roleOf().ad)}</span></span><span class="lvl" title="Seviyen">${LEVELS[lv]}</span><button class="btn3" id="out">Çıkış</button></div>
   </div></header>`;
 }
 function bindTop() {
+  const hd = document.querySelector("header.top"); if (hd) document.documentElement.style.setProperty("--hh", hd.offsetHeight + "px");
   $("#out").onclick = async () => { await api("/api/logout", {}).catch(() => {}); TOKEN = null; store.set("dsa-token", null); location.hash = "#giris"; route(); };
   $("#askBtn").classList.remove("hide");
   const av = $("#tAv"); if (av && ME0().avatar) drawAvatar(av, ME0().avatar);
@@ -349,31 +350,26 @@ async function renderHome() {
   const lv = levelOf(H.subs);
   const MINS = { text: 2, lessons: 10, quiz: 4, game: 5, atolye: 12, lab: 20, task: 10, test: 10, video: 4, link: 2 };
   const tot = next ? next.mins || 0 : 0, remM = Math.round(tot * (1 - pct(next || {}) / 100));
-  app.innerHTML = topbar(true) + `<main class="wrap">
-  ${next ? `<div class="wsticky" style="top:64px"><div class="wrow"><span class="pill" style="background:var(--gold)">Bu hafta</span><a href="#hafta-${next.id}" style="color:#fff;font-weight:800;text-decoration:none">${esc(next.title)}</a><b>%${pct(next)}</b><div class="wbar"><i style="width:${pct(next)}%"></i></div><span class="small">Kalan: ~${remM} dk · ${next.steps || 0} adım</span><span class="clk" data-clk></span><a class="btn" href="#hafta-${next.id}" style="text-decoration:none;padding:8px 16px">${pct(next) ? "Devam et" : "Başla"} →</a></div><div class="wtip" id="htip"></div></div>` : ""}
-  <section class="hello">
-    <div><div class="herome"><a href="#karakterim" title="Karakterini değiştir"><canvas id="heroAv" width="150" height="150"></canvas></a><div><span class="pill" style="background:var(--gold)">${roleOf().ikon} ${esc(roleOf().ad)}</span><h1 style="margin:6px 0">Merhaba ${esc(String(H.me.name).split(" ")[0])}!</h1></div></div>
-      <p>Bugün yeni bir şey üretmeye hazır mısın? Seviyen: <b style="color:var(--gold)">${LEVELS[lv]}</b>. ${lv < 4 ? "Görevleri teslim ettikçe yükseleceksin." : "Atölyenin imzalı ustasısın!"}</p>
-      <div>${badgeState().filter((b) => b.on).map((b) => `<span class="badge">${b.ic} ${esc(b.ad)}</span>`).join("") || `<span class="small" style="color:#cfc8f5">Eser yaptıkça rozet toplayacaksın. Aşağıdaki Rozetler bölümüne bak!</span>`}</div>
-    </div>
-    ${next ? `<div class="now" id="nowCard" style="--c:${esc(next.color)}"><span class="pill" style="background:rgba(255,255,255,.25);color:#fff">Şimdi sırada · ${esc(next.date_label || "")}</span><h3>${esc(next.title)}</h3><p>${esc(next.subtitle || "")}</p>
-      <div class="bar" style="background:rgba(255,255,255,.3);margin:10px 0"><i style="width:${pct(next)}%"></i></div>
-      <a class="btn2" style="display:inline-block;text-decoration:none;padding:11px 22px;border-radius:14px;font-weight:800" href="#hafta-${next.id}">${pct(next) ? "Devam et" : "Başla"} →</a>
-      <svg class="deco" viewBox="0 0 100 100">${motif("goz", 100).replace(/<\/?svg[^>]*>/g, "")}</svg></div>` : `<div class="now"><h3>Yakında yeni içerik geliyor!</h3></div>`}
-  </section>
-
-  ${H.wall.length ? `<section class="sec" id="tebrik"><h2>Tebrikler, harika işler çıkardınız!</h2><p class="sub">Bu yıl birlikte yaptıklarımız</p>
-    <div class="wall">${H.wall.map((w) => `<div class="cheer"><div class="ribbon"></div><h3>${esc(w.title)}</h3><p>${esc(w.text || "")}</p>${w.asset ? `<img src="/img/${esc(w.asset)}" alt="${esc(w.title)}" loading="lazy">` : ""}</div>`).join("")}</div></section>` : ""}
-
-  <section class="sec" id="haftalar"><h2>Haftalar</h2><p class="sub">Her hafta yeni içerik açılıyor. Bir karta tıkla ve başla.</p>
+  const SEC = {
+    haftalar: ["📅", "Haftalar", "#5b8def"], atolyeler: ["🎨", "Sanat Atölyeleri", "#13b5a8"], lablar: ["🧪", "Lab'lar", "#a98bff"], oyunlar: ["🎮", "Oyun Köşesi", "#ff8a3d"],
+    erken: ["⚡", "Erken bitirdim", "#ffc83d"], rozetler: ["🏅", "Rozetlerim", "#e5b42c"], eserler: ["🖼️", "Eserlerim ve teslimlerim", "#ff5fa2"], galeri: ["🏛️", "Galeri", "#d0605a"], ders: ["🗺️", "Ders haritası", "#7cd38a"],
+  };
+  const sec = location.hash.slice(1) === "tebrik" ? "eserler" : location.hash.slice(1) === "teslimler" || location.hash.slice(1) === "sorular" ? "eserler" : location.hash.slice(1);
+  const P = {
+    haftalar: `<section class="sec" id="haftalar"><h2>Haftalar</h2><p class="sub">Her hafta yeni içerik açılıyor. Bir karta tıkla ve başla.</p>
     <div class="yearbar"><b>Yıllık ilerlemem</b><div class="wbar"><i style="width:${Math.round(H.weeks.reduce((a, w) => a + pct(w), 0) / Math.max(1, H.weeks.length))}%"></i></div><span>${H.weeks.filter((w) => pct(w) >= 100).length} / ${H.weeks.length} hafta tamam · ${(H.subs || []).filter((s) => s.status !== "draft").length} eser teslim</span></div>
     <div class="grid">${H.weeks.map((w, i) => { const p = pct(w); return `<a class="week" href="#hafta-${w.id}" style="--c:${esc(w.color)};text-decoration:none"><div class="band"><canvas data-art="${BAND_STYLES[i % BAND_STYLES.length]}" data-seed="${w.id}"></canvas></div>
       <div class="in"><span class="small muted">${esc(w.date_label || "")}</span><strong>${esc(w.title)}</strong><span class="small">${esc(w.subtitle || "")}</span>
-      <div class="bar" style="margin-top:auto"><i style="width:${p}%"></i></div><span class="small">${p >= 100 ? "Tamamlandı ✓" : p ? "%" + p + " tamam" : "Henüz başlamadın"}</span></div></a>`; }).join("")}</div></section>
-
-  ${H.subs.some((s) => !/^(atolye|cikis|proje)-/.test(s.block_id)) ? `<section class="sec" id="teslimler"><h2>Teslimlerim</h2><p class="sub">Öğretmeninin notları burada görünür.</p><div class="sublist">${H.subs.filter((s) => !/^(atolye|cikis|proje)-/.test(s.block_id)).map((s) => `<div class="sub-i"><div><b>${esc(s.title || "Hafta")}</b> · <span class="small muted">${esc(s.block_id)}</span></div>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`).join("")}</div></section>` : ""}
-
-  <section class="sec erken" id="erken"><h2>⚡ Erken bitirenler alanı</h2><p class="sub">Haftanın işini bitirdin mi? Boş durma, buradan birini seç! Hepsi kendiliğinden kaydedilir.</p>
+      <div class="bar" style="margin-top:auto"><i style="width:${p}%"></i></div><span class="small">${p >= 100 ? "Tamamlandı ✓" : p ? "%" + p + " tamam" : "Henüz başlamadın"}</span></div></a>`; }).join("")}</div></section>`,
+    atolyeler: `<section class="sec" id="atolyeler"><h2>Sanat Atölyeleri</h2><p class="sub">Geleneksel sanatları bilgisayarda gerçekten yap: ebru teknesi, çini karosu, kilim tezgâhı, tezhip masası. <b>🛍️ Çarşı siparişleri:</b> Müşterilerin isteklerini yap, akçe kazan, Çıraklıktan Ustalığa yüksel!</p><div class="crs-cuzdan">🪙 <b>${ME0().akce || 0}</b> akçe · ${ATOLYE.map((a) => { const n = (ME0().usta?.[a.key] || []).length; const r = rutbe(n); return `${esc(a.ad.split(" ")[0])}: ${r[2]} ${r[1]} (${n}/6)`; }).join(" · ")}</div>
+    <div class="grid">${ATOLYE.map((a) => `<a class="atcard" href="#atolye-${a.key}" style="--c:${a.renk};text-decoration:none"><canvas data-atp="${a.key}" width="360" height="200" aria-hidden="true"></canvas><div class="in"><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="small" style="opacity:.8">${esc(a.ipucu)}</span><span class="go">${(ME0().usta?.[a.key] || []).length ? `${rutbe((ME0().usta[a.key]).length)[2]} ${rutbe((ME0().usta[a.key]).length)[1]} · siparişlere devam →` : "🛍️ Sipariş al, atölyeye gir →"}</span></div></a>`).join("")}</div>
+    </section>`,
+    lablar: `<section class="sec" id="lablar"><h2>Lab'lar</h2><p class="sub">Ürünlerini burada, panelin içinde yap: afiş, kart, karakter, animasyon, piksel sanatı… Kaydettiğin her eser öğretmenine gider ve portfolyona eklenir.</p>
+    <div class="grid labgrid">${LABS.map((a) => `<a class="labcard" href="#lab-${a.key}" style="--c:${a.renk};text-decoration:none"><span class="lic">${a.ikon}</span><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="go">Lab'a gir →</span></a>`).join("")}</div></section>`,
+    oyunlar: `<section class="sec" id="oyunlar"><h2>🎮 Oyun Köşesi</h2><p class="sub">Yarış yok, puan tablosu yok. Oyna, akçe kazan, rozetini al! Oyun arasında bilgi soruları çıkar: doğru bilene +5 akçe.</p>
+    <a class="erk-big" href="#carsi" style="background:linear-gradient(120deg,#e5b42c,#c8302e)"><span class="erk-ic">🛒</span><div><b>Çarşı: Loncalar ve Mağaza</b><span>🪙 ${akceNow()} akçen var. ${ME0().lonca ? `${LONCALAR.find((l) => l.key === ME0().lonca)?.ikon} ${LONCALAR.find((l) => l.key === ME0().lonca)?.ad} loncasındasın.` : "Henüz bir loncaya katılmadın!"} Unvan, çerçeve, süs ve oyun özellikleri al.</span></div><span class="btn">Çarşıya git →</span></a>
+    <div class="grid">${GAMES.map((g) => `<a class="game" href="#oyun-${g.key}" style="--c:${g.renk};text-decoration:none">${g.yeni ? `<span class="g-yeni">YENİ</span>` : ""}<strong>${esc(g.ad)}</strong><span>${esc(g.acik)}</span><span style="margin-top:auto;font-weight:800">Oyna →</span></a>`).join("")}</div></section>`,
+    erken: `<section class="sec erken" id="erken"><h2>⚡ Erken bitirenler alanı</h2><p class="sub">Haftanın işini bitirdin mi? Boş durma, buradan birini seç! Hepsi kendiliğinden kaydedilir.</p>
     <a class="erk-big" href="#proje"><span class="erk-ic">🧪</span><div><b>TÜBİTAK Proje Lab</b><span>Kendi araştırma sorunu bul, deneyini planla, raporunu yaz. 2204-B Ortaokul Araştırma Projeleri Yarışması'na adım adım hazırlan. Son başvuru: ${esc(PRJ_INFO.bit)}.</span><div class="wbar"><i style="width:${Math.round(((ME0().proje_adim || 0) / 8) * 100)}%"></i></div><span class="small">${ME0().proje_adim || 0} / 8 adım</span></div><span class="btn">${ME0().proje_adim ? "Devam et →" : "Başla →"}</span></a>
     <div class="erk-grid">
       <a href="#lab-${["tasarim", "piksel", "animasyon", "karakter", "kinetik", "usta"][Math.floor(Math.random() * 6)]}"><span>🎯</span><b>Meydan okuma kartı çek</b><small>Bir lab aç, üstteki "🎯 Meydan okuma" düğmesine bas. 3 kart = rozet!</small></a>
@@ -382,42 +378,48 @@ async function renderHome() {
       <a href="#oyunlar"><span>🎮</span><b>Oyun oyna</b><small>Motif avı, simetri, ebru ve daha fazlası.</small></a>
       <a href="#rozetler"><span>🏅</span><b>Rozet avı</b><small>Hangi rozetler eksik? Birini hedefle!</small></a>
       <a href="#atolyeler"><span>💧</span><b>Geleneksel sanat atölyesi</b><small>Ebru, çini, kilim, tezhip.</small></a>
-    </div></section>
-
-  <section class="sec" id="lablar"><h2>Lab'lar</h2><p class="sub">Ürünlerini burada, panelin içinde yap: afiş, kart, karakter, animasyon, piksel sanatı… Kaydettiğin her eser öğretmenine gider ve portfolyona eklenir.</p>
-    <div class="grid labgrid">${LABS.map((a) => `<a class="labcard" href="#lab-${a.key}" style="--c:${a.renk};text-decoration:none"><span class="lic">${a.ikon}</span><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="go">Lab'a gir →</span></a>`).join("")}</div></section>
-
-  <section class="sec" id="rozetler"><h2>Rozet vitrinim</h2><p class="sub">${badgeState().filter((b) => b.on).length} / ${BADGES.length} rozet. Kilitli rozetlerin altında nasıl kazanacağın yazıyor.</p>
-    <div class="badges">${badgeState().map((b) => `<div class="bdg ${b.on ? "on" : ""}"><span class="bic">${b.on ? b.ic : "🔒"}</span><b>${esc(b.ad)}</b><span class="small">${esc(b.nasil)}</span></div>`).join("")}</div></section>
-
-  <section class="sec" id="atolyeler"><h2>Sanat Atölyeleri</h2><p class="sub">Geleneksel sanatları bilgisayarda gerçekten yap: ebru teknesi, çini karosu, kilim tezgâhı, tezhip masası. <b>🛍️ Çarşı siparişleri:</b> Müşterilerin isteklerini yap, akçe kazan, Çıraklıktan Ustalığa yüksel!</p><div class="crs-cuzdan">🪙 <b>${ME0().akce || 0}</b> akçe · ${ATOLYE.map((a) => { const n = (ME0().usta?.[a.key] || []).length; const r = rutbe(n); return `${esc(a.ad.split(" ")[0])}: ${r[2]} ${r[1]} (${n}/6)`; }).join(" · ")}</div>
-    <div class="grid">${ATOLYE.map((a) => `<a class="atcard" href="#atolye-${a.key}" style="--c:${a.renk};text-decoration:none"><canvas data-atp="${a.key}" width="360" height="200" aria-hidden="true"></canvas><div class="in"><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="small" style="opacity:.8">${esc(a.ipucu)}</span><span class="go">${(ME0().usta?.[a.key] || []).length ? `${rutbe((ME0().usta[a.key]).length)[2]} ${rutbe((ME0().usta[a.key]).length)[1]} · siparişlere devam →` : "🛍️ Sipariş al, atölyeye gir →"}</span></div></a>`).join("")}</div>
-    ${myWorks().length ? `<h3 style="color:#fff;margin-top:26px">Eserlerim</h3>${workGrid(myWorks())}` : ""}</section>
-
-  <section class="sec" id="oyunlar"><h2>🎮 Oyun Köşesi</h2><p class="sub">Yarış yok, puan tablosu yok. Oyna, akçe kazan, rozetini al! Oyun arasında bilgi soruları çıkar: doğru bilene +5 akçe.</p>
-    <a class="erk-big" href="#carsi" style="background:linear-gradient(120deg,#e5b42c,#c8302e)"><span class="erk-ic">🛒</span><div><b>Çarşı: Loncalar ve Mağaza</b><span>🪙 ${akceNow()} akçen var. ${ME0().lonca ? `${LONCALAR.find((l) => l.key === ME0().lonca)?.ikon} ${LONCALAR.find((l) => l.key === ME0().lonca)?.ad} loncasındasın.` : "Henüz bir loncaya katılmadın!"} Unvan, çerçeve, süs ve oyun özellikleri al.</span></div><span class="btn">Çarşıya git →</span></a>
-    <div class="grid">${GAMES.map((g) => `<a class="game" href="#oyun-${g.key}" style="--c:${g.renk};text-decoration:none">${g.yeni ? `<span class="g-yeni">YENİ</span>` : ""}<strong>${esc(g.ad)}</strong><span>${esc(g.acik)}</span><span style="margin-top:auto;font-weight:800">Oyna →</span></a>`).join("")}</div></section>
-
-  <section class="sec" id="galeri"><h2>Dijital Sanat Galerisi</h2><p class="sub">Dijital sanatla neler yapılıyor? Türkiye'den ve dünyadan örnekler. Görseller, bu atölyenin bilgisayarının o türü andıran kendi çizimleridir.</p>
+    </div></section>`,
+    rozetler: `<section class="sec" id="rozetler"><h2>Rozet vitrinim</h2><p class="sub">${badgeState().filter((b) => b.on).length} / ${BADGES.length} rozet. Kilitli rozetlerin altında nasıl kazanacağın yazıyor.</p>
+    <div class="badges">${badgeState().map((b) => `<div class="bdg ${b.on ? "on" : ""}"><span class="bic">${b.on ? b.ic : "🔒"}</span><b>${esc(b.ad)}</b><span class="small">${esc(b.nasil)}</span></div>`).join("")}</div></section>`,
+    eserler: `<section class="sec"><h2>🖼️ Eserlerim</h2>${myWorks().length ? workGrid(myWorks()) : `<p class="sub">Henüz eserin yok. <a href="#atolyeler">Sanat Atölyeleri</a>'nde ya da <a href="#lablar">Lab'larda</a> ilk eserini yap!</p>`}</section>
+  ${H.subs.some((s) => !/^(atolye|cikis|proje)-/.test(s.block_id)) ? `<section class="sec" id="teslimler"><h2>Teslimlerim</h2><p class="sub">Öğretmeninin notları burada görünür.</p><div class="sublist">${H.subs.filter((s) => !/^(atolye|cikis|proje)-/.test(s.block_id)).map((s) => `<div class="sub-i"><div><b>${esc(s.title || "Hafta")}</b> · <span class="small muted">${esc(s.block_id)}</span></div>${statusPill(s.status)}${s.feedback ? `<div class="fb"><b>Öğretmenin notu:</b> ${esc(s.feedback)}</div>` : ""}</div>`).join("")}</div></section>` : ""}
+  ${H.questions.length ? `<section class="sec" id="sorular"><h2>Sorularım</h2><div class="sublist">${H.questions.map((q) => `<div class="sub-i"><div><b>Soru:</b> ${esc(q.text)}</div>${q.answer ? `<div class="fb"><b>Öğretmenin cevabı:</b> ${esc(q.answer)}</div>` : `<span class="pill wait">Cevap bekleniyor</span>`}</div>`).join("")}</div></section>` : ""}
+  ${H.wall.length ? `<section class="sec" id="tebrik"><h2>Tebrikler, harika işler çıkardınız!</h2><p class="sub">Bu yıl birlikte yaptıklarımız</p>
+    <div class="wall">${H.wall.map((w) => `<div class="cheer"><div class="ribbon"></div><h3>${esc(w.title)}</h3><p>${esc(w.text || "")}</p>${w.asset ? `<img src="/img/${esc(w.asset)}" alt="${esc(w.title)}" loading="lazy">` : ""}</div>`).join("")}</div></section>` : ""}`,
+    galeri: `<section class="sec" id="galeri"><h2>Dijital Sanat Galerisi</h2><p class="sub">Dijital sanatla neler yapılıyor? Türkiye'den ve dünyadan örnekler. Görseller, bu atölyenin bilgisayarının o türü andıran kendi çizimleridir.</p>
     <h3 style="color:#fff">Müzeden gerçek eserler</h3><p class="sub" style="margin-top:-6px">Atölyede öğrendiğin sanatların yüzlerce yıllık örnekleri. Bir resme tıklarsan müzenin sayfası açılır.</p>
     <div class="museum">${["tabak", "pano", "ebrualbum", "tugra", "heybe", "kandil", "ebrukaro", "saz"].map((k) => museumFig(MUZE[k])).join("")}</div>
     <h3 style="color:#fff;margin-top:26px">Dijital sanatçılar</h3>
-    <div class="grid">${ARTISTS.map((a, i) => `<article class="artist"><canvas data-art="${a.art}" data-seed="${i + 3}" aria-hidden="true"></canvas><div class="in"><span class="pill" style="background:${a.renk}">${esc(a.alan)}</span><h3 style="margin-top:8px">${esc(a.ad)}</h3><p>${esc(a.metin)}</p><p><b>Eser:</b> ${esc(a.eser)}</p><div class="q">Düşün: ${esc(a.soru)}</div></div></article>`).join("")}</div></section>
-
-  <section class="sec" id="ders"><h2>Dijital Sanatlar dersi</h2><p class="sub">Bu derste ne yapıyoruz, neden yapıyoruz? Yolculuk haritamız burada.</p>
+    <div class="grid">${ARTISTS.map((a, i) => `<article class="artist"><canvas data-art="${a.art}" data-seed="${i + 3}" aria-hidden="true"></canvas><div class="in"><span class="pill" style="background:${a.renk}">${esc(a.alan)}</span><h3 style="margin-top:8px">${esc(a.ad)}</h3><p>${esc(a.metin)}</p><p><b>Eser:</b> ${esc(a.eser)}</p><div class="q">Düşün: ${esc(a.soru)}</div></div></article>`).join("")}</div></section>`,
+    ders: `<section class="sec" id="ders"><h2>Dijital Sanatlar dersi</h2><p class="sub">Bu derste ne yapıyoruz, neden yapıyoruz? Yolculuk haritamız burada.</p>
     <div class="goals">${HEDEFLER.map((g, i) => `<div class="goal" style="--c:${["#ff3d8b", "#33e1ff", "#ffc83d", "#7cf29c", "#a98bff"][i]};animation-delay:${i * 0.12}s"><span class="gic">${["🏺", "🧑‍🎨", "🎭", "📣", "🌈"][i]}</span><span>${esc(g)}</span></div>`).join("")}</div>
     <p class="goal-note">Burada not kaygısı yok: deniyoruz, yanılıyoruz, yeniden yapıyoruz. Ürün kadar üretirken yaşadığın süreç de önemli.</p>
     ${PLAN.map((d, di) => `<div class="road"><h3>${esc(d.d)}</h3><div class="stations">${d.t.map((t, i) => { const st = di === 0 ? (i < 7 ? "done" : i === 7 ? "now" : "next") : "later"; return `<div class="station ${st}" style="--i:${i}"><span class="dot">${st === "done" ? "✓" : roadIcon(t)}</span><span class="stx">${esc(t)}</span>${st === "now" ? `<span class="here">Şimdi buradayız!</span>` : ""}</div>`; }).join("")}</div></div>`).join("")}
+  </section>`,
+  };
+  const nAt = Object.values(ME0().usta || {}).reduce((a, x) => a + x.length, 0);
+  const DURUM = { haftalar: `${H.weeks.filter((w) => pct(w) >= 100).length} / ${H.weeks.length} hafta tamam`, atolyeler: "Ebru · Çini · Kilim · Tezhip" + (nAt ? ` · ${nAt} sipariş` : ""), lablar: `${LABS.length} lab: afiş, piksel, animasyon…`, oyunlar: `${GAMES.length} oyun`, erken: "TÜBİTAK Proje Lab ve meydan okumalar", rozetler: `${badgeState().filter((b) => b.on).length} / ${BADGES.length} rozet`, eserler: `${myWorks().length} eser`, galeri: "Müze eserleri ve dijital sanatçılar", ders: "Bu derste ne yapıyoruz?" };
+  const hub = `<section class="hello">
+    <div><div class="herome"><a href="#karakterim" title="Karakterini değiştir"><canvas id="heroAv" width="150" height="150"></canvas></a><div><span class="pill" style="background:var(--gold)">${roleOf().ikon} ${esc(roleOf().ad)}</span><h1 style="margin:6px 0">Merhaba ${esc(String(H.me.name).split(" ")[0])}!</h1></div></div>
+      <p>Bugün yeni bir şey üretmeye hazır mısın? Seviyen: <b style="color:var(--gold)">${LEVELS[lv]}</b>. ${lv < 4 ? "Görevleri teslim ettikçe yükseleceksin." : "Atölyenin imzalı ustasısın!"}</p>
+      <div>${badgeState().filter((b) => b.on).slice(0, 5).map((b) => `<span class="badge">${b.ic} ${esc(b.ad)}</span>`).join("")}${badgeState().filter((b) => b.on).length > 5 ? `<a class="badge" href="#rozetler" style="text-decoration:none">+${badgeState().filter((b) => b.on).length - 5} rozet →</a>` : ""}${badgeState().some((b) => b.on) ? "" : `<span class="small" style="color:#cfc8f5">Eser yaptıkça rozet toplayacaksın. <a href="#rozetler" style="color:#ffc83d">Rozetlerine bak →</a></span>`}</div>
+    </div>
+    ${next ? `<div class="now" id="nowCard" style="--c:${esc(next.color)}"><span class="pill" style="background:rgba(255,255,255,.25);color:#fff">Şimdi sırada · ${esc(next.date_label || "")}</span><h3>${esc(next.title)}</h3><p>${esc(next.subtitle || "")}</p>
+      <div class="bar" style="background:rgba(255,255,255,.3);margin:10px 0"><i style="width:${pct(next)}%"></i></div>
+      <a class="btn2" style="display:inline-block;text-decoration:none;padding:11px 22px;border-radius:14px;font-weight:800" href="#hafta-${next.id}">${pct(next) ? "Devam et" : "Başla"} →</a><div class="wtip" id="htip" style="margin-top:10px"></div>
+      <svg class="deco" viewBox="0 0 100 100">${motif("goz", 100).replace(/<\/?svg[^>]*>/g, "")}</svg></div>` : `<div class="now"><h3>Yakında yeni içerik geliyor!</h3></div>`}
   </section>
-
-  ${H.questions.length ? `<section class="sec" id="sorular"><h2>Sorularım</h2><div class="sublist">${H.questions.map((q) => `<div class="sub-i"><div><b>Soru:</b> ${esc(q.text)}</div>${q.answer ? `<div class="fb"><b>Öğretmenin cevabı:</b> ${esc(q.answer)}</div>` : `<span class="pill wait">Cevap bekleniyor</span>`}</div>`).join("")}</div></section>` : ""}
+  <div class="hub">
+    <a class="hub-t hub-carsi" href="#carsi" style="--c:#c8302e"><span class="hub-i">🛒</span><b>Çarşı</b><small>🪙 ${akceNow()} akçe · Lonca ve mağaza</small></a>
+    ${Object.entries(SEC).map(([k, [ic, ad, c]]) => `<a class="hub-t" href="#${k}" style="--c:${c}"><span class="hub-i">${ic}</span><b>${ad}</b><small>${DURUM[k] || ""}</small></a>`).join("")}
+  </div>`;
+  app.innerHTML = topbar(true) + `<main class="wrap">${SEC[sec] ? `<div class="secbar"><a class="btn2 geri" href="#ana">← Ana menü</a><h1>${SEC[sec][0]} ${SEC[sec][1]}</h1></div>${P[sec]}` : hub}
   </main><footer>Dijital Sanatlar Atölyesi · ODTÜ Geliştirme Vakfı Okulları · Bu atölyede yaptığın her şey yalnızca öğretmenine görünür.</footer>`;
   bindTop();
   $$("canvas[data-art]").forEach((c) => paint(c, c.dataset.art, +c.dataset.seed));
   $$("canvas[data-atp]").forEach((c) => atPreview(c, c.dataset.atp));
   const hv = $("#heroAv"); if (hv) { const av = ME0().avatar || {}; let t0 = performance.now(); const lp = () => { if (!document.body.contains(hv)) return; drawAvatar(hv, av, (performance.now() - t0) / 1000); requestAnimationFrame(lp); }; lp(); }
-  const anchor = location.hash.slice(1);
-  if (["haftalar", "lablar", "rozetler", "atolyeler", "oyunlar", "galeri", "ders", "tebrik", "teslimler", "sorular"].includes(anchor)) $("#" + anchor)?.scrollIntoView();
+  window.scrollTo(0, 0);
   setAskCtx(["giris", "teslim", "ders", "oyun"]);
   if (!H.me.tour_done || !ME0().avatar) return renderOnboard();
   const ht = $("#htip"); if (ht) { const tk2 = () => { if (!document.body.contains(ht)) return clearInterval(iv); const P2 = classPhase(); ht.innerHTML = !P2 ? `Bu haftanın adımları yaklaşık <b>${remM} dk</b> sürer. Çalışmaların otomatik kaydedilir.` : P2.brk ? "☕ Teneffüs! Çalışmaların otomatik kaydedildi." : remM > P2.total ? `⚡ Bu haftanın işi ~${remM} dk, bugün ${Math.floor(P2.total)} dk dersimiz kaldı. Önce ürün (Lab) adımını yap!` : "👍 Süren yetiyor, haftanın adımlarına devam et."; }; const iv = setInterval(tk2, 5000); tk2(); }
