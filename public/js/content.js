@@ -355,8 +355,16 @@ export const DEFAULT_WEEKS = YEAR_WEEKS;
 /* ------------------------------------------------------------ Oyun Köşesi */
 export const GAMES = [
   { key: "dukkan", ad: "🏪 Sanat Dükkânım", acik: "Müşteriler gelir, şartlı sanat eseri ister. Çini, kilim, ebru, tezhip hazırla, siparişleri yetiştir!", renk: "#e5b42c", yeni: true },
-  { key: "kafe", ad: "☕ Torunka Kafe", acik: "Türk kahvesini kıvamında demle, köpüğünü taşırma. Yazdığın kitapları sat!", renk: "#b07a4f", yeni: true },
-  { key: "kitap", ad: "📚 Kitap Yazma Stüdyosu", acik: "Kapağını tasarla, sayfalarını yaz, kitabını yayınla.", renk: "#1d2f6f", yeni: true },
+  { key: "kafe", ad: "☕ Torunka Kafe", acik: "Türk kahvesini kıvamında demle, köpüğünü taşırma. Yazdığın kitapları sat!", renk: "#d9a06b", yeni: true },
+  { key: "kitap", ad: "📚 Kitap Yazma Stüdyosu", acik: "Kapağını tasarla, sayfalarını yaz, kitabını yayınla.", renk: "#5b8def", yeni: true },
+  { key: "karagoz", ad: "🎭 Karagöz Gölge Tiyatrosu", acik: "Tasvirini tasarla, perdeye koy, diyalog yaz, oyununu sahnele!", renk: "#d9773a", yeni: true },
+  { key: "oyunyap", ad: "🕹️ Oyun Yapım Stüdyosu", acik: "Piksel karakterini çiz, kendi platform oyununda onunla koş ve zıpla!", renk: "#13b5a8", yeni: true },
+  { key: "ajans", ad: "💡 Reklam Ajansı", acik: "Müşterilerin briefine göre logo ve slogan tasarla.", renk: "#ff5fa2", yeni: true },
+  { key: "sinema", ad: "🎬 Animasyon Sineması", acik: "Kare kare animasyon çiz, kulüp sinemasında göster, bilet sat!", renk: "#a98bff", yeni: true },
+  { key: "renkgoz", ad: "👓 Renk Gözlüğü Laboratuvarı", acik: "Tasarımları renk körlüğü gözlükleriyle gör, herkes okuyabilsin diye düzelt.", renk: "#1f5fd1", yeni: true },
+  { key: "muze", ad: "🏛️ Müze Küratörü", acik: "Kendi eserlerinle sergi kur, etiketlerini yaz, ziyaretçilere aç.", renk: "#d0605a", yeni: true },
+  { key: "telif", ad: "⚖️ Telif Mahkemesi", acik: "Hâkim sensin! Telif ve yapay zekâ davalarını karara bağla.", renk: "#7d8fe0", yeni: true },
+  { key: "matrakci", ad: "🗺️ Matrakçı Harita Ustası", acik: "Matrakçı Nasuh gibi kuşbakışı minyatür şehir haritası çiz.", renk: "#a8722c", yeni: true },
   { key: "mangala", ad: "🎲 Mangala", acik: "Geleneksel Türk zekâ oyunu. Bilgisayara karşı oyna, hazineni doldur!", renk: "#2f8a4a", yeni: true },
   { key: "simetri", ad: "Simetri Aynası", acik: "Sol tarafa çiz, ayna sağ tarafa çizsin.", renk: "#a98bff" },
   { key: "motif", ad: "Motif Eşleştir", acik: "Kilim motiflerini anlamlarıyla buluştur.", renk: "#ff3d8b" },

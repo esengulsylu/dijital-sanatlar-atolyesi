@@ -1,0 +1,46 @@
+// Telif Mahkemesi: hâkim ol, davaları dinle, karar ver. Telif hakkı, lisanslar, alıntı ve yapay zekâ etiği.
+import { kazan, cuzdan } from "./ekonomi.js";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// doğru karar ilk seçenek (ekranda karıştırılır)
+export const DAVA = [
+  { ad: "Kapaktaki Fotoğraf", kim: "👧 Ayşe", olay: "Ayşe internette çok güzel bir manzara fotoğrafı buldu. Kimseye sormadan okul dergisinin kapağına koydu ve altına kendi adını yazdı.", kanit: ["📷 Fotoğrafı bir fotoğrafçı çekmiş.", "🌐 Fotoğraf bir haber sitesinde yayımlanmış.", "✍️ Kapakta 'Fotoğraf: Ayşe' yazıyor."], sec: ["Haksız: Fotoğraf çekenindir. İzin almalı ya da telifsiz/lisanslı bir görsel kullanıp sahibinin adını yazmalıydı.", "Haklı: İnternetteki her şey herkesindir.", "Haklı: Fotoğrafı okul için kullandığı için sorun yok."], ders: "İnternette olmak, bir eserin herkese ait olduğu anlamına gelmez. Fotoğraf, onu çeken kişinin eseridir. Başkasının eserini kendi adınla göstermek de dürüst değildir." },
+  { ad: "Adı Yazılan Resim", kim: "👦 Mert", olay: "Mert sunumunda CC BY lisanslı bir çizim kullandı. Çizimin altına sanatçının adını ve lisansı yazdı.", kanit: ["🏷️ Lisans: CC BY (Atıf)", "✍️ Slaytta: 'Çizim: Deniz K., CC BY'"], sec: ["Haklı: CC BY lisansı, eser sahibinin adı belirtilirse kullanıma izin verir.", "Haksız: Başkasının çizimi asla kullanılamaz.", "Haksız: Ücret ödemesi gerekirdi."], ders: "Creative Commons (CC) lisansları, eser sahibinin önceden verdiği izinlerdir. CC BY'de şart: eser sahibinin adını yazmak (atıf)." },
+  { ad: "Tişörtteki Çizim", kim: "👩 Zeynep", olay: "Zeynep CC BY-NC lisanslı bir çizimi tişörtlere bastırdı ve okul pazarında sattı. Sanatçının adını da yazdı.", kanit: ["🏷️ Lisans: CC BY-NC", "💰 Tişörtler parayla satıldı."], sec: ["Haksız: NC 'ticari olmayan' demektir; çizim satış için kullanılamaz.", "Haklı: Sanatçının adını yazdığı için her şekilde kullanabilir.", "Haklı: Okul pazarı olduğu için sorun yok."], ders: "Lisanstaki her harfin anlamı var: BY = atıf, NC = ticari olmayan kullanım, ND = değiştirmeden kullanım, SA = aynı lisansla paylaşım." },
+  { ad: "400 Yıllık Tablo", kim: "🧑 Can", olay: "Can, 1600'lerde yaşamış bir ressamın tablosunu tarih afişinde kullandı ve ressamın adını yazdı.", kanit: ["🖼️ Ressam yüzyıllar önce ölmüş.", "📚 Türkiye'de telif hakkı, eser sahibinin ölümünden sonra 70 yıl sürer."], sec: ["Haklı: Süre çoktan dolduğu için eser kamu malıdır; kullanılabilir. Adını yazması da güzel.", "Haksız: Tablolar hiçbir zaman kullanılamaz.", "Haksız: Ressamın ailesinden izin almalıydı."], ders: "Telif hakkı sonsuza kadar sürmez. Süresi dolan eserler 'kamu malı' olur ve herkes kullanabilir. Müzelerin açık erişim koleksiyonları bunun güzel örnekleridir." },
+  { ad: "Fon Müziği", kim: "👧 Elif", olay: "Elif ünlü bir şarkıyı izinsiz olarak videosuna fon müziği yaptı. Açıklamaya 'Şarkı benim değil, hakları sahibine aittir' yazdı.", kanit: ["🎵 Şarkı bir müzik şirketine ait.", "📝 Açıklamada uyarı yazısı var."], sec: ["Haksız: 'Hakları sahibine aittir' yazmak izin yerine geçmez. Telifsiz müzik kullanmalı ya da izin almalıydı.", "Haklı: Uyarı yazdığı için sorun yok.", "Haklı: Video kısa olduğu için sorun yok."], ders: "Bir eseri kullanma izni, eser sahibinden alınır. Açıklamaya not yazmak izin vermez. Telifsiz müzik kütüphaneleri iyi bir çözümdür." },
+  { ad: "Elle Çizdim mi?", kim: "🧒 Deniz", olay: "Deniz yapay zekâ ile bir resim üretti ve resim yarışmasına 'kendim elle çizdim' diyerek gönderdi. Yarışma kurallarında 'Eserler öğrencinin kendi çizimi olmalı' yazıyor.", kanit: ["🤖 Resim bir yapay zekâ aracıyla üretilmiş.", "📜 Kural: 'Öğrencinin kendi çizimi olmalı.'"], sec: ["Haksız: Kurallara uymadı ve dürüst olmadı. Yapay zekâ kullandıysa bunu belirtmeli; bu yarışmaya kendi çizimini göndermeliydi.", "Haklı: Yapay zekâya komutu kendisi yazdı, yani kendi çizimi sayılır.", "Haklı: Kimse anlamaz, sorun yok."], ders: "Yapay zekâ araçlarını kullanırken dürüst ol: Ne zaman ve nasıl kullandığını belirt. Yarışmaların ve okulun kurallarına uy." },
+  { ad: "Arkadaşımın Karakteri", kim: "👩‍🦰 Ece", olay: "Ece, arkadaşının çizdiği bir karakteri kendi çizgi romanında kullanmak için arkadaşından izin istedi. Arkadaşı kabul etti; Ece de adını kitabın başına yazdı.", kanit: ["💬 Arkadaşı: 'Tabii, kullanabilirsin!'", "✍️ Kitapta: 'Karakter tasarımı: Selin'"], sec: ["Haklı: İzin aldı ve emeği sahibini belirtti.", "Haksız: Başkasının karakteri hiçbir şekilde kullanılamaz.", "Haksız: Arkadaşına para ödemeliydi."], ders: "İzin istemek ve emeğin sahibini belirtmek, hem kurallara uygun hem de saygılı bir davranıştır." },
+  { ad: "Kopya Logo", kim: "👦 Burak", olay: "Burak kulübü için ünlü bir spor markasının logosunu alıp rengini değiştirdi ve 'kendi tasarımım' dedi.", kanit: ["🏷️ Logo ünlü bir markaya ait.", "🎨 Sadece rengi değiştirilmiş."], sec: ["Haksız: Rengini değiştirmek onu özgün yapmaz. Kendi özgün logosunu tasarlamalıydı.", "Haklı: Rengini değiştirdiği için artık onun.", "Haklı: Kulüp logosu olduğu için sorun yok."], ders: "Bir eserin küçük bir yerini değiştirmek onu senin eserin yapmaz. Markaların logoları da korunur. En iyisi kendi özgün tasarımını yapmak!" },
+  { ad: "Tırnak İçindeki Paragraf", kim: "👧 Selin", olay: "Selin ödevinde bir kitaptan kısa bir paragrafı tırnak içine aldı ve hangi kitaptan aldığını yazdı.", kanit: ["❝ ❞ Alıntı tırnak içinde.", "📚 Kaynak: kitabın adı ve yazarı yazılmış."], sec: ["Haklı: Kısa alıntıyı tırnak içinde ve kaynağını göstererek yapmak doğru bir yöntemdir.", "Haksız: Kitaptan hiçbir cümle alınamaz.", "Haksız: Tırnak gereksizdi, kaynak yeterdi."], ders: "Alıntı yaparken: kısa tut, tırnak içine al, kaynağını yaz. Geri kalanını kendi cümlelerinle anlat." },
+  { ad: "Kopya Ödev", kim: "🧑 Kaan", olay: "Kaan, arkadaşının ödevini kopyaladı ve kendi adını yazıp öğretmene teslim etti.", kanit: ["📄 İki ödev neredeyse aynı.", "✍️ Ödevde sadece Kaan'ın adı var."], sec: ["Haksız: Başkasının emeğini kendi adınla sunmak intihaldir (aşırmacılık).", "Haklı: Arkadaşı kızmadıysa sorun yok.", "Haklı: Birkaç kelimeyi değiştirdiyse sorun yok."], ders: "İntihal; başkasının yazısını, fikrini ya da eserini kendi eserin gibi göstermektir. Kendi emeğin her zaman daha değerli!" },
+];
+const RUT = [[0, "Stajyer Hâkim"], [4, "Hâkim"], [8, "Başhâkim"]];
+
+export function telif(el, kaydet, data) {
+  let D = { dogru: [], ...(data || {}) };
+  let i = 0;
+  const rut = () => RUT.filter((r) => D.dogru.length >= r[0]).pop()[1];
+  function giris() {
+    el.innerHTML = `<div class="tm"><div class="kf-tabela"><span>⚖️ <b>Telif Mahkemesi</b></span>${cuzdan()}</div><div class="kf-giris">
+      <p>Bugün hâkim sensin! Her davada olayı dinle, kanıtları incele ve kararını ver. Doğru kararlar sana akçe kazandırır, rütben yükselir.</p>
+      <p><b>Rütben:</b> 👨‍⚖️ ${rut()} · ${D.dogru.length}/${DAVA.length} davayı doğru karara bağladın.</p>
+      <div class="crs-list">${DAVA.map((d, j) => `<button class="crs-o ${D.dogru.includes(j) ? "ok" : ""}" data-d="${j}"><span class="crs-k">📁 ${j + 1}. ${esc(d.ad)}</span><span>${esc(d.kim)}</span>${D.dogru.includes(j) ? "<em>✔ Doğru karar</em>" : ""}</button>`).join("")}</div>
+      <p class="small">💡 Telif hakkı, bir eseri yaratan kişinin o eser üzerindeki haklarıdır: fotoğraf, çizim, müzik, yazı, film… Eser yaratıldığı anda korunur, ayrıca kayıt yaptırmak gerekmez.</p></div></div>`;
+    el.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { i = +b.dataset.d; dava(); });
+  }
+  function dava() {
+    const d = DAVA[i], sec = [...d.sec].sort(() => Math.random() - 0.5);
+    el.innerHTML = `<div class="tm"><div class="kf-tabela"><span>⚖️ Dava ${i + 1}: ${esc(d.ad)}</span>${cuzdan()}</div><div class="tm-salon"><div class="tm-kursu">👨‍⚖️<span class="tm-tok">🔨</span></div>
+      <div class="tm-dosya"><p class="tm-olay"><b>${esc(d.kim)}:</b> ${esc(d.olay)}</p><h3>🔎 Kanıtlar</h3><ul>${d.kanit.map((k) => `<li>${esc(k)}</li>`).join("")}</ul>
+      <h3>⚖️ Kararın nedir?</h3><div class="tm-sec">${sec.map((s) => `<button class="btn2" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div><div class="tm-sonuc"></div></div></div></div>`;
+    el.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => {
+      const ok = b.dataset.s === d.sec[0]; el.querySelectorAll("[data-s]").forEach((x) => { x.disabled = true; if (x.dataset.s === d.sec[0]) x.classList.add("dogru"); }); if (!ok) b.classList.add("yanlis");
+      el.querySelector(".tm-tok").classList.add("vur"); let para = 0;
+      if (ok && !D.dogru.includes(i)) { D.dogru = [...D.dogru, i]; kaydet({ dogru: D.dogru }); para = kazan(8, "oyun", true); window.confetti && window.confetti(); }
+      el.querySelector(".tm-sonuc").innerHTML = `<div class="pj-tip">${ok ? "✅ <b>Doğru karar!</b>" : "❌ <b>Bu sefer olmadı.</b>"} ${esc(d.ders)}${para ? ` <b>🪙 +${para} akçe</b>` : ""}</div><div class="row">${i < DAVA.length - 1 ? `<button class="btn" data-c="sonraki">Sonraki dava →</button>` : ""}<button class="btn2" data-c="liste">Dava listesi</button></div>`;
+      const s = el.querySelector('[data-c="sonraki"]'); if (s) s.onclick = () => { i++; dava(); }; el.querySelector('[data-c="liste"]').onclick = giris;
+    });
+  }
+  giris();
+}

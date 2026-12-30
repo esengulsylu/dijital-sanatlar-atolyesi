@@ -9,8 +9,16 @@ import { dukkan } from "./dukkan.js";
 import { kafe } from "./kafe.js";
 import { kitap } from "./kitap.js";
 import { mangala } from "./mangala.js";
+import { karagoz } from "./karagoz.js";
+import { oyunyap } from "./oyunyap.js";
+import { ajans } from "./ajans.js";
+import { sinema } from "./sinema.js";
+import { renkgoz } from "./renkgoz.js";
+import { muze } from "./muze.js";
+import { telif } from "./telif.js";
+import { matrakci } from "./matrakci.js";
 import { carsiSayfa, unvan, cerceve, akce as akceNow, LONCALAR } from "./ekonomi.js";
-Object.assign(GAME_FN, { dukkan, kafe, kitap, mangala });
+Object.assign(GAME_FN, { dukkan, kafe, kitap, mangala, karagoz, oyunyap, ajans, sinema, renkgoz, muze, telif, matrakci });
 import { ART } from "./lessonart.js";
 let curStop = null;
 const stopScene = () => { if (curStop) { try { curStop(); } catch {} curStop = null; } };
@@ -126,6 +134,11 @@ window.DSA_KITAP = {
   get: () => H?.prog.find((p) => p.week_id === 901)?.data?.kitaplar || [],
   set: (list) => { let r = H?.prog.find((p) => p.week_id === 901); if (!r && H) { r = { week_id: 901, data: {} }; H.prog.push(r); } if (r) r.data.kitaplar = list; api("/api/progress", { weekId: 901, data: { kitaplar: list } }).catch((e) => toast(e.message)); },
 };
+window.DSA_FILM = {
+  get: () => H?.prog.find((p) => p.week_id === 902)?.data?.filmler || [],
+  set: (list) => { let r = H?.prog.find((p) => p.week_id === 902); if (!r && H) { r = { week_id: 902, data: {} }; H.prog.push(r); } if (r) r.data.filmler = list; api("/api/progress", { weekId: 902, data: { filmler: list } }).catch((e) => toast(e.message)); },
+};
+window.DSA_ESER = { kaydet: async (cv, meta) => { await saveWork(cv, meta); H = await api("/api/home"); }, liste: () => myWorks() };
 window.DSA_TOP = () => { const t = document.querySelector("header.top"); if (t) { t.outerHTML = topbar(!!document.querySelector("header.top .nav")); bindTop(); } };
 window.DSA_GAME = {
   get: () => ME0(),
@@ -265,6 +278,14 @@ const BADGES = [
   ["kahve", "☕", "Kahve Ustası", "Torunka Kafe'de 3 vardiya çalış", (m) => (m.games?.kafe?.vardiya || 0) >= 3],
   ["lonca", "🏛️", "Lonca Üyesi", "Bir loncaya katıl", (m) => !!m.lonca],
   ["bilgi", "💡", "Bilge", "10 bilgi sorusunu doğru bil", (m) => (m.bilgi || 0) >= 10],
+  ["karagoz", "🎭", "Hayalî", "Karagöz perdesinde 2 oyun sahnele", (m) => (m.games?.karagoz?.oyunlar || 0) >= 2],
+  ["oyunyap", "🕹️", "Oyun Tasarımcısı", "Kendi karakterinle 3 bölüm bitir", (m) => (m.games?.oyunyap?.bitti || []).length >= 3],
+  ["ajans", "💡", "Reklamcı", "Reklam Ajansı'nda 3 müşteriyi 3 yıldızla memnun et", (m) => (m.games?.ajans?.biten || []).length >= 3],
+  ["sinema", "🎬", "Yönetmen", "Bir animasyon filmini sinemada göster", (m) => (m.games?.sinema?.gosterim || 0) >= 1],
+  ["renkgoz", "👓", "Erişilebilirlik Kahramanı", "Renk Gözlüğü'nde 4 tasarımı düzelt", (m) => (m.games?.renkgoz?.biten || []).length >= 4],
+  ["muze", "🏛️", "Küratör", "Kendi sergini aç", (m) => (m.games?.muze?.acilis || 0) >= 1],
+  ["telif", "⚖️", "Adil Hâkim", "Telif Mahkemesi'nde 8 davayı doğru karara bağla", (m) => (m.games?.telif?.dogru || []).length >= 8],
+  ["matrakci", "🗺️", "Matrakçı", "Matrakçı'da 3 harita görevini tamamla", (m) => (m.games?.matrakci?.biten || []).length >= 3],
   ["pq", "⚡", "Hızlı Düşünür", "3 sürpriz soruyu ilk denemede bil", (m) => (m.popq || 0) >= 3],
   ["bilgi", "💡", "Bilgi Kâşifi", "5 \"Biliyor muydun?\" bilgisini oku", (m) => (m.facts || 0) >= 5],
   ["onay", "✅", "Onaylı Sanatçı", "Öğretmeninden 3 onay al", (m, d) => d.approved >= 3],
