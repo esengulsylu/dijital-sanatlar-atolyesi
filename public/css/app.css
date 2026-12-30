@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 :root{
   --night:#0e0a24;--night2:#1a1240;--card:#ffffff;--ink:#1b1536;--soft:#5d5880;--line:#e6e1f5;
   --pink:#ff3d8b;--cyan:#33e1ff;--gold:#ffc83d;--lime:#7cf29c;--violet:#a98bff;--orange:#ff8a3d;
@@ -617,7 +618,7 @@ header.top .nav a span{font-size:18px!important}
 .wsticky{top:var(--hh,100px)!important}.pj-top{top:var(--hh,100px)!important}
 /* 3D Sanat Çarşısı ana menü */
 .h3d-wrap{position:relative;height:calc(100vh - var(--hh,100px));min-height:520px;margin:0 calc(50% - 50vw);overflow:hidden;background:#1a1236}
-.h3d{position:absolute;inset:0}.h3d canvas{display:block}.h3d-labels{position:absolute;inset:0}
+.h3d{position:absolute;inset:0;overflow:hidden}.h3d canvas{display:block}.h3d-labels{position:absolute;inset:0}
 .h3d-yuk{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px}
 .h3d-lb{pointer-events:auto;cursor:pointer;background:rgba(27,21,54,.82);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:14px;padding:5px 12px;text-align:center;display:flex;flex-direction:column;transition:transform .15s,background .15s;backdrop-filter:blur(4px);white-space:nowrap}
 .h3d-lb b{font-size:15px}.h3d-lb small{font-size:11px;opacity:.85}.h3d-lb.on,.h3d-lb:hover{background:#ffc83d;color:#1b1536;transform:scale(1.15);border-color:#fff}
@@ -649,6 +650,6 @@ footer{position:relative}
 .mg3d{height:min(460px,58vh);margin:0 12px 12px}.dk3d{height:340px;margin:-4px -4px 0}.kf3d{height:250px;width:100%}
 .dk3-balon{pointer-events:auto!important;cursor:pointer;background:#fff;border-radius:12px;padding:6px 9px;font-size:12px;display:flex;flex-direction:column;gap:1px;box-shadow:0 4px 12px rgba(0,0,0,.25);border:3px solid transparent;max-width:200px;white-space:normal;color:#1b1536}
 .dk3-balon.sec{border-color:#13b5a8}.dk3-balon .dk-sabir{width:100%}
-.kf-ust{display:flex;gap:12px;align-items:stretch}.kf-ust .kf3d{flex:0 0 38%;min-height:260px;height:auto}.kf-ust .kf-panel{flex:1}
+.kf-ust{display:flex;gap:12px;align-items:flex-start}.kf-ust .kf3d{flex:0 0 38%;height:360px;position:sticky;top:calc(var(--hh,110px) + 8px)}.kf-ust .kf-panel{flex:1}
 .kf-2.k3var{grid-template-columns:1fr}
 @media(max-width:800px){.kf-ust{flex-direction:column}.kf-ust .kf3d{min-height:220px}}

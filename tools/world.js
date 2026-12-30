@@ -89,7 +89,7 @@ export function mountWorld(el, opt) {
       const tb = tabela(s.ikon, s.ad, s.renk); const tm = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.06), new THREE.MeshStandardMaterial({ map: tb, emissiveMap: tb, emissive: "#ffffff", emissiveIntensity: 0.9 })); tm.position.set(0, bh - 0.55, bd / 2 + 0.06); b.add(tm);
       g.add(b); oda.col.push({ x: b.position.x, z: b.position.z, r: buyuk ? 3.9 : 3.3 });
       const kapi = new THREE.Vector3(Math.cos(a) * (R - bd / 2 - 1.4), 0, Math.sin(a) * (R - bd / 2 - 1.4));
-      const lb = lbl(b, `${s.ikon} ${s.ad}`, s.durum && s.durum.length <= 18 ? s.durum : "", bh + (i % 3 === 0 || buyuk ? bw * 0.36 + 1.4 : 2.4));
+      const lb = lbl(b, `${s.ikon} ${s.ad}`, s.durum && s.durum.length <= 18 ? s.durum : "", bh + (i % 3 === 0 || buyuk ? 1.5 : 1.2));
       const e = { x: kapi.x, z: kapi.z, r: 2.2, lb, ad: IC_MEKAN[s.key] ? `🚪 ${s.ad}: içeri gir` : `🚪 ${s.ad}`, yap: () => { if (IC_MEKAN[s.key]) iceri(s.key); else git(s.key); }, vurgu: (v) => { duvarMat.emissiveIntensity = v ? 0.22 : 0; tm.material.emissiveIntensity = v ? 1.5 : 0.9; } };
       etkiEkle(e); binalar.push({ s, a, kapi });
     });
@@ -135,8 +135,8 @@ export function mountWorld(el, opt) {
     const tavan = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: "#3d2717", roughness: 1 })); tavan.rotation.x = Math.PI / 2; tavan.position.y = hh; g.add(tavan);
     for (let x = -w / 2 + 2; x < w / 2; x += 3) { const k = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.35, d), new THREE.MeshStandardMaterial({ color: "#5a3418", roughness: 0.8 })); k.position.set(x, hh - 0.18, 0); g.add(k); }
     // asma fenerler + ışık
-    const fnN = Math.max(2, Math.round(w / 6)); const fen = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 16, 12), new THREE.MeshStandardMaterial({ color: "#ffcf73", emissive: "#ffae3d", emissiveIntensity: 3 }), fnN * 2), m4 = new THREE.Matrix4();
-    let k = 0; for (let i = 0; i < fnN; i++) for (const zz of [-d / 5, d / 5]) { const x = -w / 2 + (i + 0.5) * w / fnN; m4.setPosition(x, hh - 1.2, zz); fen.setMatrixAt(k++, m4); } g.add(fen);
+    const fnN = Math.max(2, Math.round(w / 6)); const fen = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 16, 12), new THREE.MeshStandardMaterial({ color: "#ffcf73", emissive: "#ffae3d", emissiveIntensity: 1.1 }), fnN * 2), m4 = new THREE.Matrix4();
+    let k = 0; for (let i = 0; i < fnN; i++) for (const zz of [-d / 2.8, -d / 8]) { const x = -w / 2 + (i + 0.5) * w / fnN; m4.setPosition(x, hh - 0.45, zz); fen.setMatrixAt(k++, m4); } g.add(fen);
     for (let i = 0; i < Math.min(3, fnN); i++) { const L = new THREE.PointLight("#ffb35c", 28, 16, 1.5); L.position.set(-w / 2 + (i + 0.5) * w / Math.min(3, fnN), hh - 1.4, 0); g.add(L); }
     const toz = atesbocegi(g, 160, Math.max(w, d) / 2, true);
     // çıkış kapısı
@@ -248,7 +248,7 @@ export function mountWorld(el, opt) {
     // hareket
     ileri.set(-Math.sin(kamYaw), 0, -Math.cos(kamYaw)); sag.set(Math.cos(kamYaw), 0, -Math.sin(kamYaw)); yonV.set(0, 0, 0);
     if (tus.i) yonV.add(ileri); if (tus.g) yonV.sub(ileri); if (tus.d) yonV.add(sag); if (tus.s) yonV.sub(sag);
-    if (yonV.lengthSq() === 0 && P.hedef) { yonV.copy(P.hedef).sub(P.pos); yonV.y = 0; const kalan = yonV.length(); if (kalan < (P.eylem ? 0.6 : 0.25)) { yonV.set(0, 0, 0); P.hedef = null; if (P.eylem) { const e = P.eylem; P.eylem = null; e.yap(); } }
+    if (yonV.lengthSq() === 0 && P.hedef) { yonV.copy(P.hedef).sub(P.pos); yonV.y = 0; const kalan = yonV.length(); const eyl = P.eylem && Math.hypot(P.pos.x - P.eylem.x, P.pos.z - P.eylem.z) < Math.min(1.6, P.eylem.r || 1.6); if (eyl || kalan < (P.eylem ? 0.6 : 0.25)) { yonV.set(0, 0, 0); P.hedef = null; if (P.eylem) { const e = P.eylem; P.eylem = null; e.yap(); } }
       else { yonV.normalize(); for (const c of oda.col) { if (c.r < 0.6) continue; const ox = c.x - P.pos.x, oz = c.z - P.pos.z, ileriMes = ox * yonV.x + oz * yonV.z; if (ileriMes <= 0 || ileriMes > Math.min(kalan, 7)) continue; const yanX = ox - yonV.x * ileriMes, yanZ = oz - yonV.z * ileriMes, yan = Math.hypot(yanX, yanZ), pay = c.r + 0.9; if (yan < pay) { const k = (pay - yan) / pay * 2.2; const nx = yan > 1e-3 ? -yanX / yan : -yonV.z, nz = yan > 1e-3 ? -yanZ / yan : yonV.x; yonV.x += nx * k; yonV.z += nz * k; } } } }
     const hedefHiz = yonV.lengthSq() ? 4.2 : 0; P.hiz += (hedefHiz - P.hiz) * Math.min(1, dt * 10);
     if (yonV.lengthSq()) { yonV.normalize(); P.pos.addScaledVector(yonV, P.hiz * dt); P.yon += angDiff(Math.atan2(yonV.x, yonV.z), P.yon) * Math.min(1, dt * 12); }
@@ -259,7 +259,7 @@ export function mountWorld(el, opt) {
     // kamera (üçüncü kişi)
     kamHedef.lerp(new THREE.Vector3(P.pos.x, 1.4, P.pos.z), Math.min(1, dt * 6));
     const cx = kamHedef.x + Math.sin(kamYaw) * Math.cos(kamPitch) * kamDist, cz = kamHedef.z + Math.cos(kamYaw) * Math.cos(kamPitch) * kamDist, cy = kamHedef.y + Math.sin(kamPitch) * kamDist;
-    camera.position.lerp(new THREE.Vector3(cx, oda.ad === "ic" ? Math.min(cy, 4.9) : cy, cz), Math.min(1, dt * 5)); camera.lookAt(kamHedef);
+    camera.position.lerp(new THREE.Vector3(cx, oda.ad === "ic" ? Math.min(cy, 4.1) : cy, cz), Math.min(1, dt * 5)); camera.lookAt(kamHedef);
     if (halkaT > 0) { halkaT -= dt * 1.2; halka.material.opacity = halkaT; halka.scale.setScalar(1 + (1 - halkaT)); }
     oda.guncelle && oda.guncelle(t, dt);
     if (useComposer) composer.render(); else renderer.render(scene, camera); labels.render(scene, camera);

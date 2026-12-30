@@ -206,12 +206,22 @@ function fieldLabel(weekId, blockId, k) {
   if (/^cikis-/.test(blockId)) return { his: "Nasıl hissetti", ogrendim: "Ne öğrendi", sevdim: "En çok neyi sevdi", soru: "Aklındaki soru" }[k] || k;
   if (k === "eser") return "Eser"; if (k === "atolye") return "Lab / atölye";
   if (/^atolye-/.test(blockId)) return { eser: "Eser", ad: "Eserin adı", not: "Öğrencinin notu", atolye: "Atölye" }[k] || k;
+  if (/^kitap-/.test(blockId)) return { ad: "Kitabın adı", kitap: "Kitap" }[k] || k;
+  if (blockId === "proje-tubitak") return { ad: "Proje adı", proje: "Proje özeti" }[k] || k;
   return b?.fields?.find((f) => f.k === k)?.label || k;
 }
+// Kitap ve TÜBİTAK projesi gibi iç içe verileri okunur göster ([object Object] yerine)
+function icVeri(k, v) {
+  if (k === "kitap" && v && typeof v === "object") return `<b>${esc(v.baslik || "")}</b> · ${esc(v.tur || "")}${v.yazar ? ` · Yazar: ${esc(v.yazar)}` : ""}${(v.sayfalar || []).map((m, i) => `<p style="margin:6px 0"><span class="small">Sayfa ${i + 1}:</span> ${esc(m || "").replace(/\n/g, "<br>")}</p>`).join("")}`;
+  if (k === "proje" && v && typeof v === "object") { const ad = (v.fikir || [])[v.secim]; const r = (l, x) => x ? `<p style="margin:4px 0"><b>${l}:</b> ${esc(x)}</p>` : ""; return `${r("Konu", v.baslik || ad)}${r("Araştırma sorusu", v.soruM)}${r("Hipotez", v.hipo)}${r("Yöntem", v.ytur)}${r("Sonuç", v.sonuc)}<p class="small">Projenin tamamı: 🧪 TÜBİTAK projeleri sekmesinde.</p>`; }
+  if (Array.isArray(v)) return esc(v.map((x) => typeof x === "object" ? JSON.stringify(x) : x).join(", "));
+  if (v && typeof v === "object") return Object.entries(v).map(([a, b]) => `${esc(a)}: ${esc(typeof b === "object" ? JSON.stringify(b) : b)}`).join("<br>");
+  return null;
+}
 function subCard(s) {
-  const entries = Object.entries(s.data || {});
+  const entries = Object.entries(s.data || {}).filter(([k]) => !(k === "adim" && s.block_id === "proje-tubitak"));
   return `<div class="subc" data-sub="${s.id}"><div class="row" style="justify-content:space-between"><div><b>${esc(s.cls)} · ${esc(s.name)}</b><br><span class="small">${esc(s.week_title || "")} · ${esc(s.block_id)} · güncelleme ${fmt(s.updated_at)}</span></div><span class="pill ${s.status === "approved" ? "ok" : s.status === "submitted" ? "wait" : s.status === "returned" ? "back" : ""}">${ST[s.status]}</span></div>
-  <dl>${entries.map(([k, v]) => `<dt>${esc(fieldLabel(s.week_id, s.block_id, k))}</dt><dd>${typeof v === "string" && /^\d+\.[0-9a-f]{16}$/.test(v) ? fileLink(v) : typeof v === "string" && /^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>` : esc(v === true ? "evet" : v)}</dd>`).join("")}</dl>
+  <dl>${entries.map(([k, v]) => `<dt>${esc(fieldLabel(s.week_id, s.block_id, k))}</dt><dd>${typeof v === "string" && /^\d+\.[0-9a-f]{16}$/.test(v) ? fileLink(v) : typeof v === "string" && /^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>` : icVeri(k, v) ?? esc(v === true ? "evet" : v)}</dd>`).join("")}</dl>
   <label>Notun (öğrenci görür)</label><textarea data-fb>${esc(s.feedback || "")}</textarea>
   <label>Puan / rubrik (öğrenci görmez; dışa aktarımda çıkar)</label><input data-sc value="${esc(s.score || "")}" placeholder="Örnek: KD4 TI3 OZ4 TU3">
   <div class="row" style="margin-top:10px"><button class="btn" data-rv="approved">Onayla</button><button class="btn2" data-rv="returned">Düzeltme iste</button><button class="btn2" data-rv="submitted">Sadece notu kaydet</button></div></div>`;

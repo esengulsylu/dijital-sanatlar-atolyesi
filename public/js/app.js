@@ -30,7 +30,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $("#app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const toast = (m) => { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
+const toast = (m) => { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), Math.max(2600, m.length * 55)); };
 window.toast = toast;
 window.confetti = (...a) => confetti(...a);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
@@ -61,6 +61,8 @@ let stopBg = garden($("#bg"));
 /* ================================================================ yönlendirme */
 async function route() {
   closeAsk(); stopScene();
+  // sayfa değişince o sayfaya ait açık pencereleri kapat (ders saati pencereleri id'li, onlar kalır)
+  document.querySelectorAll(".modal-bg:not([id]), .g3-bg").forEach((m) => m.remove());
   const h = location.hash.slice(1);
   if (!TOKEN) return renderLogin();
   try {
@@ -139,8 +141,11 @@ window.DSA_FILM = {
   set: (list) => { let r = H?.prog.find((p) => p.week_id === 902); if (!r && H) { r = { week_id: 902, data: {} }; H.prog.push(r); } if (r) r.data.filmler = list; api("/api/progress", { weekId: 902, data: { filmler: list } }).catch((e) => toast(e.message)); },
 };
 window.DSA_ESER = { kaydet: async (cv, meta) => { await saveWork(cv, meta); H = await api("/api/home"); }, liste: () => myWorks() };
-window.DSA_3D = () => import("./hub3d.js?v=17");
+window.DSA_3D = () => import("./hub3d.js?v=18");
 window.DSA_WEBGL = (() => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; } })();
+// 3D içerikler: WebGL var ve öğrenci "Basit görünüm" seçmediyse
+window.DSA_3DOK = () => window.DSA_WEBGL && store.get("dsa-gorunum") !== "kutu";
+addEventListener("dsa3d-yavas", () => { if (store.get("dsa-gorunum") === "kutu" || store.get("dsa-3d-zorla")) return; store.set("dsa-gorunum", "kutu"); toast("Bu bilgisayarda 3D çok yavaş çalışıyor, basit görünüme geçtim. İstersen ana menüdeki '3D Sanat Çarşısı görünümüne geç' düğmesiyle geri açabilirsin."); setTimeout(route, 300); });
 window.DSA_TOP = () => { const t = document.querySelector("header.top"); if (t) { t.outerHTML = topbar(!!document.querySelector("header.top .nav")); bindTop(); } };
 window.DSA_GAME = {
   get: () => ME0(),
@@ -354,7 +359,7 @@ async function renderHome() {
   const tot = next ? next.mins || 0 : 0, remM = Math.round(tot * (1 - pct(next || {}) / 100));
   const SEC = {
     haftalar: ["📅", "Haftalar", "#5b8def"], atolyeler: ["🎨", "Sanat Atölyeleri", "#13b5a8"], lablar: ["🧪", "Lab'lar", "#a98bff"], oyunlar: ["🎮", "Oyun Köşesi", "#ff8a3d"],
-    erken: ["⚡", "Erken bitirdim", "#ffc83d"], rozetler: ["🏅", "Rozetlerim", "#e5b42c"], eserler: ["🖼️", "Eserlerim ve teslimlerim", "#ff5fa2"], galeri: ["🏛️", "Galeri", "#d0605a"], ders: ["🗺️", "Ders haritası", "#7cd38a"],
+    erken: ["🚀", "Erken bitirdim", "#ffc83d"], rozetler: ["🏅", "Rozetlerim", "#e5b42c"], eserler: ["🖼️", "Eserlerim ve teslimlerim", "#ff5fa2"], galeri: ["🏛️", "Galeri", "#d0605a"], ders: ["🗺️", "Ders haritası", "#7cd38a"],
   };
   const sec = location.hash.slice(1) === "tebrik" ? "eserler" : location.hash.slice(1) === "teslimler" || location.hash.slice(1) === "sorular" ? "eserler" : location.hash.slice(1);
   const P = {

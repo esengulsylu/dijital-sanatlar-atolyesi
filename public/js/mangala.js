@@ -40,7 +40,7 @@ export function mangala(el, kaydet, data) {
   }
   let m3 = null, m3hazir = null; // 3D tahta (varsa)
   async function basla(z) { zor = z; b = [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0]; sira = 0; ipucuHak = sahip("g_ipucu") ? 3 : 0; stopB = bilgiZamanla((p) => { mesgul = p; if (!p && m3) ciz(el.querySelector(".mg-msg")?.innerHTML || ""); }); m3 = null;
-    m3hazir = window.DSA_WEBGL && window.DSA_3D ? window.DSA_3D().catch(() => null) : null; ciz("Senin sıran! Parlayan kuyulardan birine tıkla."); }
+    m3hazir = window.DSA_3DOK?.() && window.DSA_3D ? window.DSA_3D().catch(() => null) : null; ciz("Senin sıran! Parlayan kuyulardan birine tıkla."); }
   const taslar = (n) => { let s = ""; for (let i = 0; i < Math.min(n, 18); i++) s += `<i style="--a:${(i * 137) % 360}deg;--r:${4 + (i % 5) * 4}px;background:hsl(${(i * 47) % 360},70%,55%)"></i>`; return s; };
   const domTahta = (vurgu) => `<div class="mg-tahta"><div class="mg-hz r"><b>${b[13]}</b><span>🤖 Hazine</span><div class="mg-t">${taslar(b[13])}</div></div>
         <div class="mg-orta"><div class="mg-sira">${[12, 11, 10, 9, 8, 7].map((j) => `<div class="mg-k r ${vurgu === j ? "v" : ""}"><div class="mg-t">${taslar(b[j])}</div><b>${b[j]}</b></div>`).join("")}</div>

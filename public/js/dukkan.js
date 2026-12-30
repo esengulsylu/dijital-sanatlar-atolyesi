@@ -3,6 +3,11 @@ import { STAMP, KM } from "./atolye.js";
 import { kazan, sahip, cuzdan, bilgiZamanla } from "./ekonomi.js";
 // Müşterilerin 3D görünüşleri (gövde, göz, baş süsü, renkler)
 const M3 = [{ govde: "kare", c1: "#3b6fd8", c2: "#ffc83d", goz: "iri", bas: "sapka" }, { govde: "uzun", c1: "#3da35d", c2: "#f2c48d", goz: "mutlu", bas: "sac" }, { govde: "damla", c1: "#a98bff", c2: "#ff8ab8", goz: "nokta", bas: "kulak" }, { govde: "yuvarlak", c1: "#e8455b", c2: "#1b1536", goz: "gozluk", desen: "cizgili" }, { govde: "kare", c1: "#13b5a8", c2: "#ffffff", goz: "kararli", bas: "anten", desen: "noktali" }, { govde: "uzun", c1: "#ff8a3d", c2: "#6b3e1f", goz: "nokta", bas: "boynuz", desen: "kilim" }, { govde: "yuvarlak", c1: "#f2c48d", c2: "#c8302e", goz: "iri", bas: "sac", aksesuar: "pelerin" }, { govde: "damla", c1: "#ffc83d", c2: "#1d3f8f", goz: "mutlu", bas: "sapka" }];
+// Türkçe ekler: özel isme ünlü uyumuna göre yönelme (-a/-e, -ya/-ye) ve ilgi (-ın/-in/-un/-ün, -nın...) eki
+const SESLI = "aıoueiöüAIOUEİÖÜ";
+function sonSesli(s) { for (let i = s.length - 1; i >= 0; i--) if (SESLI.includes(s[i])) return s[i].toLocaleLowerCase("tr"); return "e"; }
+const yonelme = (ad) => { const v = sonSesli(ad), son = ad.slice(-1).toLocaleLowerCase("tr"); return `${ad}'${SESLI.includes(son) ? "y" : ""}${"aıou".includes(v) ? "a" : "e"}`; };
+const ilgi = (ad) => { const v = sonSesli(ad), son = ad.slice(-1).toLocaleLowerCase("tr"); const u = { a: "ı", ı: "ı", o: "u", u: "u", e: "i", i: "i", ö: "ü", ü: "ü" }[v] || "i"; return `${ad}'${SESLI.includes(son) ? "n" : ""}${u}n`; };
 const VIP3 = { govde: "yildiz", c1: "#e5b42c", c2: "#7a4ea3", goz: "iri", bas: "tac", aksesuar: "pelerin" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const toast = (m) => window.toast && window.toast(m);
@@ -55,7 +60,7 @@ export function dukkan(el, kaydet, data) {
 
   function baslik() {
     const dekor = ["d_saksi", "d_fener", "d_kus", "d_kedi"].filter(sahip).map((k) => ({ d_saksi: "🪴", d_fener: "🏮", d_kus: "🐦", d_kedi: "🐈" }[k])).join(" ");
-    return `<div class="dk-tabela"><span>🏪 <b>${esc((window.DSA_ME?.name || "").split(" ")[0] || "Benim")}'in Sanat Dükkânı</b> ${dekor}</span>${cuzdan()}</div>`;
+    return `<div class="dk-tabela"><span>🏪 <b>${(window.DSA_ME?.name || "").split(" ")[0] ? esc(ilgi((window.DSA_ME?.name || "").split(" ")[0])) : "Benim"} Sanat Dükkânı</b> ${dekor}</span>${cuzdan()}</div>`;
   }
   function giris() {
     const g = D.gun; const yeni = Object.keys(URUN).find((k) => URUN[k].gun === g);
@@ -82,7 +87,7 @@ export function dukkan(el, kaydet, data) {
   function gunBasla(g) {
     st = { g, kuyruk: [], bekleyen: musteriSayi(g), sec: null, tezgah: null, sonuc: [], kazanc: 0, durdu: false, son: performance.now(), sonraki: 1.5 };
     el.innerHTML = `${baslik()}<div class="dk">
-      <div class="dk-sahne"><div class="dk-awning"></div><div class="dk-ust"><span>☀️ ${g}. gün</span><span class="dk-kalan"></span><button class="btn2 sm" data-c="dur">⏸️ Mola</button></div>${window.DSA_WEBGL && window.DSA_3D ? `<div class="dk3d"><div class="h3d-yuk" style="color:#fff">3D dükkân hazırlanıyor…</div></div>` : ""}<div class="dk-kuyruk" ${window.DSA_WEBGL && window.DSA_3D ? "hidden" : ""}></div><div class="dk-tezgah-on"></div></div>
+      <div class="dk-sahne"><div class="dk-awning"></div><div class="dk-ust"><span>☀️ ${g}. gün</span><span class="dk-kalan"></span><button class="btn2 sm" data-c="dur">⏸️ Mola</button></div>${window.DSA_3DOK?.() && window.DSA_3D ? `<div class="dk3d"><div class="h3d-yuk" style="color:#fff">3D dükkân hazırlanıyor…</div></div>` : ""}<div class="dk-kuyruk" ${window.DSA_3DOK?.() && window.DSA_3D ? "hidden" : ""}></div><div class="dk-tezgah-on"></div></div>
       <div class="dk-alt"><div class="dk-tz"><div class="dk-tz-bos">👆 Önce bir müşteriye tıkla, siparişini al.</div></div></div></div>`;
     el.querySelector('[data-c="dur"]').onclick = () => { st.durdu = !st.durdu; el.querySelector('[data-c="dur"]').textContent = st.durdu ? "▶️ Devam" : "⏸️ Mola"; el.querySelector(".dk").classList.toggle("dur", st.durdu); };
     st.stopBilgi = bilgiZamanla((p) => { st.durdu = p; });
@@ -120,7 +125,7 @@ export function dukkan(el, kaydet, data) {
   function cizTezgah() {
     const t = st.tezgah, c = st.kuyruk.find((x) => x.id === st.sec); const box = el.querySelector(".dk-tz"); if (!t || !c) { box.innerHTML = `<div class="dk-tz-bos">👆 Bir müşteriye ya da konuşma balonuna tıkla, siparişini al.</div>`; st?.d3?.setUrun(null); return; }
     const U = URUN[t.u];
-    box.innerHTML = `<div class="dk-tz-in"><div class="dk-on"><canvas width="260" height="260" class="dk-cv"></canvas><button class="btn big" data-c="ver">📦 Paketle ve ${esc(c.m[1].split(" ")[0])}'a ver</button></div>
+    box.innerHTML = `<div class="dk-tz-in"><div class="dk-on"><canvas width="260" height="260" class="dk-cv"></canvas><button class="btn big" data-c="ver">📦 ${/^[A-ZÇÖÜŞİĞ]/.test(c.m[1].split(" ").pop()) ? `Paketle, ${esc(yonelme(c.m[1]))} ver` : "Paketle ve teslim et"}</button></div>
       <div class="dk-sec"><div class="dk-sip"><span class="dk-yuz sm">${c.m[0]}</span><div><b>${esc(c.m[1])}:</b> “Bana ${Object.entries(c.sart).map(([k, v]) => esc(U.oz[k].soz(v))).join(", ")} bir ${U.ad.toLowerCase()} lütfen!”</div></div>
       ${Object.entries(U.oz).map(([k, o]) => `<div class="dk-oz"><label>${o.ad}${c.sart[k] ? " <span class='dk-ist'>istendi</span>" : ""}</label><div class="dk-ch">${o.sec.map(([v, ad]) => `<button data-k="${k}" data-v="${v}" class="${t.v[k] === v ? "on" : ""}">${RENK[v] ? `<i style="background:${RENK[v][1]}"></i>` : ""}${esc(ad)}</button>`).join("")}</div></div>`).join("")}</div></div>`;
     box.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { t.v[b.dataset.k] = b.dataset.v; cizTezgah(); });

@@ -31,7 +31,7 @@ export function kafe(el, kaydet, data) {
       <div class="kf-sahne"><div class="kf-kuyruk"></div></div><div class="kf-tezgah"><div class="kf-ust"><div class="kf3d" hidden></div><div class="kf-panel"><div class="kf-bos">👆 Bir müşteriye tıkla.</div></div></div></div></div>`;
     el.querySelector('[data-c="dur"]').onclick = (e) => { st.durdu = !st.durdu; e.target.textContent = st.durdu ? "▶️ Devam" : "⏸️ Mola"; };
     st.stopBilgi = bilgiZamanla((p) => { st.durdu = p; });
-    const k3 = el.querySelector(".kf3d"), S0 = st; if (window.DSA_WEBGL && window.DSA_3D) window.DSA_3D().then((kit) => { if (!k3.isConnected || st !== S0) return; st.c3 = kit.cezve3D(k3); cizT(); }).catch(() => {});
+    const k3 = el.querySelector(".kf3d"), S0 = st; if (window.DSA_3DOK?.() && window.DSA_3D) window.DSA_3D().then((kit) => { if (!k3.isConnected || st !== S0) return; st.c3 = kit.cezve3D(k3); cizT(); }).catch(() => {});
     requestAnimationFrame(dongu);
   }
   function musteri() {

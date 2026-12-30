@@ -26,8 +26,9 @@ function sahne(el, { bg = "#1b1209", bloom = 0.5, kontrol = true, env = true } =
   const fns = []; const clock = new THREE.Clock(); let dur = false, kare = 0, t0 = performance.now(), yavas = false;
   const rs = () => { if (!el.isConnected) return; r.setSize(W(), H()); labels.setSize(W(), H()); comp.setSize(W(), H()); camera.aspect = W() / H(); camera.updateProjectionMatrix(); };
   const ro = new ResizeObserver(rs); ro.observe(el);
+  let uyardi = false;
   function loop() { if (dur) return; if (!el.isConnected) return dispose(); const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime; fns.forEach((f) => f(t, dt)); controls?.update(); if (yavas) r.render(scene, camera); else comp.render(); labels.render(scene, camera);
-    kare++; if (performance.now() - t0 > 3000) { if (kare / 3 < 22) { yavas = true; r.shadowMap.enabled = false; } kare = 0; t0 = performance.now(); } requestAnimationFrame(loop); }
+    kare++; if (performance.now() - t0 > 3000) { if (yavas && kare / 3 < 9 && !uyardi) { uyardi = true; dispatchEvent(new CustomEvent("dsa3d-yavas")); } if (kare / 3 < 22) { yavas = true; r.shadowMap.enabled = false; r.setPixelRatio(1); } kare = 0; t0 = performance.now(); } requestAnimationFrame(loop); }
   requestAnimationFrame(loop);
   function dispose() { dur = true; ro.disconnect(); scene.traverse((o) => { o.geometry?.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => { Object.values(x).forEach((v) => v && v.isTexture && v.dispose()); x.dispose(); }); if (o.isCSS2DObject) o.element.remove(); }); r.dispose(); r.forceContextLoss(); r.domElement.remove(); labels.domElement.remove(); }
   const etiket = (html, cls = "") => { const k = document.createElement("div"); k.className = "h3d-kap"; const d = document.createElement("div"); d.className = "k3-lb " + cls; d.innerHTML = html; k.appendChild(d); const o = new CSS2DObject(k); o.el = d; return o; };
