@@ -354,6 +354,10 @@ export const DEFAULT_WEEKS = YEAR_WEEKS;
 
 /* ------------------------------------------------------------ Oyun Köşesi */
 export const GAMES = [
+  { key: "dukkan", ad: "🏪 Sanat Dükkânım", acik: "Müşteriler gelir, şartlı sanat eseri ister. Çini, kilim, ebru, tezhip hazırla, siparişleri yetiştir!", renk: "#e5b42c", yeni: true },
+  { key: "kafe", ad: "☕ Torunka Kafe", acik: "Türk kahvesini kıvamında demle, köpüğünü taşırma. Yazdığın kitapları sat!", renk: "#b07a4f", yeni: true },
+  { key: "kitap", ad: "📚 Kitap Yazma Stüdyosu", acik: "Kapağını tasarla, sayfalarını yaz, kitabını yayınla.", renk: "#1d2f6f", yeni: true },
+  { key: "mangala", ad: "🎲 Mangala", acik: "Geleneksel Türk zekâ oyunu. Bilgisayara karşı oyna, hazineni doldur!", renk: "#2f8a4a", yeni: true },
   { key: "simetri", ad: "Simetri Aynası", acik: "Sol tarafa çiz, ayna sağ tarafa çizsin.", renk: "#a98bff" },
   { key: "motif", ad: "Motif Eşleştir", acik: "Kilim motiflerini anlamlarıyla buluştur.", renk: "#ff3d8b" },
   { key: "ebru", ad: "Ebru Teknesi", acik: "Suya boya damlat, tarakla çek.", renk: "#ffc83d" },

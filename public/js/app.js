@@ -5,6 +5,12 @@ import { LABS, LAB_FN, PRESETS, drawAvatar } from "./labs.js";
 import { YEAR_WEEKS } from "./weeks.js";
 import { proje, PRJ_INFO } from "./proje.js";
 import { rutbe } from "./carsi.js";
+import { dukkan } from "./dukkan.js";
+import { kafe } from "./kafe.js";
+import { kitap } from "./kitap.js";
+import { mangala } from "./mangala.js";
+import { carsiSayfa, unvan, cerceve, akce as akceNow, LONCALAR } from "./ekonomi.js";
+Object.assign(GAME_FN, { dukkan, kafe, kitap, mangala });
 import { ART } from "./lessonart.js";
 let curStop = null;
 const stopScene = () => { if (curStop) { try { curStop(); } catch {} curStop = null; } };
@@ -56,6 +62,7 @@ async function route() {
     if (h.startsWith("lab-")) return await renderLab(h.slice(4));
     if (h === "karakterim") return await renderOnboard(true);
     if (h === "proje") return await renderProje();
+    if (h === "carsi") return await renderCarsi();
     return await renderHome();
   } catch (e) { app.innerHTML = `<div class="wrap" style="padding:20vh 16px;color:#fff"><h2>Bir sorun oldu</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Yeniden dene</button></div>`; }
 }
@@ -114,8 +121,14 @@ function levelOf(subs) { const n = subs.filter((s) => s.status !== "draft").leng
 const ME0 = () => H?.prog.find((p) => p.week_id === 0)?.data || {};
 // Çarşı oyunu (atölye siparişleri) verisi: akçe ve tamamlanan siparişler
 Object.defineProperty(window, "DSA_ME", { get: () => H?.me, configurable: true });
+// Kitaplar ayrı bir ilerleme kaydında (week_id 901) durur
+window.DSA_KITAP = {
+  get: () => H?.prog.find((p) => p.week_id === 901)?.data?.kitaplar || [],
+  set: (list) => { let r = H?.prog.find((p) => p.week_id === 901); if (!r && H) { r = { week_id: 901, data: {} }; H.prog.push(r); } if (r) r.data.kitaplar = list; api("/api/progress", { weekId: 901, data: { kitaplar: list } }).catch((e) => toast(e.message)); },
+};
+window.DSA_TOP = () => { const t = document.querySelector("header.top"); if (t) { t.outerHTML = topbar(!!document.querySelector("header.top .nav")); bindTop(); } };
 window.DSA_GAME = {
-  get: () => ({ akce: ME0().akce || 0, usta: ME0().usta || {} }),
+  get: () => ME0(),
   set: (patch) => { let g0 = H?.prog.find((p) => p.week_id === 0); if (!g0 && H) { g0 = { week_id: 0, data: {} }; H.prog.push(g0); } if (g0) Object.assign(g0.data, patch); api("/api/progress", { weekId: 0, data: patch }).catch(() => {}); },
 };
 const roleOf = () => ROLES.find((r) => r.k === ME0().role) || ROLES[0];
@@ -123,8 +136,8 @@ function topbar(home = false) {
   const lv = H ? levelOf(H.subs) : 0;
   return `<header class="top"><div class="wrap">
     <a class="logo" href="#ana">${LOGO}<span>Dijital Sanatlar Atölyesi</span></a>
-    ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#erken" class="nav-erken">⚡ Erken bitirdim</a><a href="#lablar">Lab'lar</a><a href="#atolyeler">Atölyeler</a><a href="#rozetler">Rozetler</a><a href="#oyunlar">Oyunlar</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
-    <div class="me"><canvas id="tAv" width="44" height="44" class="tav" aria-hidden="true"></canvas><span><b>${esc(H?.me?.name || "")}</b><br><span class="small" style="opacity:.8">${esc(roleOf().ad)}</span></span><span class="lvl" title="Seviyen">${LEVELS[lv]}</span><button class="btn3" id="out">Çıkış</button></div>
+    ${home ? `<nav class="nav"><a href="#haftalar">Haftalar</a><a href="#erken" class="nav-erken">⚡ Erken bitirdim</a><a href="#lablar">Lab'lar</a><a href="#atolyeler">Atölyeler</a><a href="#rozetler">Rozetler</a><a href="#oyunlar">🎮 Oyunlar</a><a href="#carsi">🛒 Çarşı</a><a href="#galeri">Galeri</a><a href="#ders">Ders</a></nav>` : ""}
+    <div class="me"><a href="#carsi" class="cuz-top" title="Çarşı Mağazası">🪙 <b data-cuzdan>${H ? akceNow() : 0}</b></a><canvas id="tAv" width="44" height="44" class="tav" aria-hidden="true" ${H && cerceve() ? `style="border:4px solid transparent;background:${cerceve()} border-box;border-radius:50%"` : ""}></canvas><span><b>${esc(H?.me?.name || "")}</b>${H && ME0().lonca ? ` ${LONCALAR.find((l) => l.key === ME0().lonca)?.ikon || ""}` : ""}<br><span class="small" style="opacity:.8">${H && unvan() ? esc(unvan()) : esc(roleOf().ad)}</span></span><span class="lvl" title="Seviyen">${LEVELS[lv]}</span><button class="btn3" id="out">Çıkış</button></div>
   </div></header>`;
 }
 function bindTop() {
@@ -246,6 +259,12 @@ const BADGES = [
   ["proje", "🧪", "Genç Araştırmacı", "TÜBİTAK Proje Lab'ın 8 adımını bitir", (m) => (m.proje_adim || 0) >= 8],
   ["akce", "🪙", "Ahi Esnafı", "Çarşı siparişlerinden 100 akçe kazan", (m) => (m.akce || 0) >= 100],
   ["icazet", "📜", "İcazetli Usta", "Bir atölyede 4 siparişi tamamlayıp Usta ol", (m) => Object.values(m.usta || {}).some((a) => a.length >= 4)],
+  ["mangala", "🎲", "Mangala Ustası", "Mangala'da bilgisayarı 3 kez yen", (m) => (m.games?.mangala?.kazan || 0) >= 3],
+  ["yazar", "✒️", "Genç Yazar", "Bir kitap yazıp yayınla", () => (window.DSA_KITAP?.get() || []).some((k) => k.yayinda)],
+  ["dukkan", "🏪", "Çarşının Gözdesi", "Sanat Dükkânı'nda 5. güne ulaş", (m) => (m.games?.dukkan?.gun || 1) >= 5],
+  ["kahve", "☕", "Kahve Ustası", "Torunka Kafe'de 3 vardiya çalış", (m) => (m.games?.kafe?.vardiya || 0) >= 3],
+  ["lonca", "🏛️", "Lonca Üyesi", "Bir loncaya katıl", (m) => !!m.lonca],
+  ["bilgi", "💡", "Bilge", "10 bilgi sorusunu doğru bil", (m) => (m.bilgi || 0) >= 10],
   ["pq", "⚡", "Hızlı Düşünür", "3 sürpriz soruyu ilk denemede bil", (m) => (m.popq || 0) >= 3],
   ["bilgi", "💡", "Bilgi Kâşifi", "5 \"Biliyor muydun?\" bilgisini oku", (m) => (m.facts || 0) >= 5],
   ["onay", "✅", "Onaylı Sanatçı", "Öğretmeninden 3 onay al", (m, d) => d.approved >= 3],
@@ -354,8 +373,9 @@ async function renderHome() {
     <div class="grid">${ATOLYE.map((a) => `<a class="atcard" href="#atolye-${a.key}" style="--c:${a.renk};text-decoration:none"><canvas data-atp="${a.key}" width="360" height="200" aria-hidden="true"></canvas><div class="in"><strong>${esc(a.ad)}</strong><span>${esc(a.kisa)}</span><span class="small" style="opacity:.8">${esc(a.ipucu)}</span><span class="go">${(ME0().usta?.[a.key] || []).length ? `${rutbe((ME0().usta[a.key]).length)[2]} ${rutbe((ME0().usta[a.key]).length)[1]} · siparişlere devam →` : "🛍️ Sipariş al, atölyeye gir →"}</span></div></a>`).join("")}</div>
     ${myWorks().length ? `<h3 style="color:#fff;margin-top:26px">Eserlerim</h3>${workGrid(myWorks())}` : ""}</section>
 
-  <section class="sec" id="oyunlar"><h2>Oyun Köşesi</h2><p class="sub">Yarış yok, puan tablosu yok. Oyna, keşfet, rozetini al!</p>
-    <div class="grid">${GAMES.map((g) => `<a class="game" href="#oyun-${g.key}" style="--c:${g.renk};text-decoration:none"><strong>${esc(g.ad)}</strong><span>${esc(g.acik)}</span><span style="margin-top:auto;font-weight:800">Oyna →</span></a>`).join("")}</div></section>
+  <section class="sec" id="oyunlar"><h2>🎮 Oyun Köşesi</h2><p class="sub">Yarış yok, puan tablosu yok. Oyna, akçe kazan, rozetini al! Oyun arasında bilgi soruları çıkar: doğru bilene +5 akçe.</p>
+    <a class="erk-big" href="#carsi" style="background:linear-gradient(120deg,#e5b42c,#c8302e)"><span class="erk-ic">🛒</span><div><b>Çarşı: Loncalar ve Mağaza</b><span>🪙 ${akceNow()} akçen var. ${ME0().lonca ? `${LONCALAR.find((l) => l.key === ME0().lonca)?.ikon} ${LONCALAR.find((l) => l.key === ME0().lonca)?.ad} loncasındasın.` : "Henüz bir loncaya katılmadın!"} Unvan, çerçeve, süs ve oyun özellikleri al.</span></div><span class="btn">Çarşıya git →</span></a>
+    <div class="grid">${GAMES.map((g) => `<a class="game" href="#oyun-${g.key}" style="--c:${g.renk};text-decoration:none">${g.yeni ? `<span class="g-yeni">YENİ</span>` : ""}<strong>${esc(g.ad)}</strong><span>${esc(g.acik)}</span><span style="margin-top:auto;font-weight:800">Oyna →</span></a>`).join("")}</div></section>
 
   <section class="sec" id="galeri"><h2>Dijital Sanat Galerisi</h2><p class="sub">Dijital sanatla neler yapılıyor? Türkiye'den ve dünyadan örnekler. Görseller, bu atölyenin bilgisayarının o türü andıran kendi çizimleridir.</p>
     <h3 style="color:#fff">Müzeden gerçek eserler</h3><p class="sub" style="margin-top:-6px">Atölyede öğrendiğin sanatların yüzlerce yıllık örnekleri. Bir resme tıklarsan müzenin sayfası açılır.</p>
@@ -670,10 +690,20 @@ async function renderGame(key) {
     ${key === "piksel" && H.prog.find((p) => p.week_id === 0)?.data?.games?.piksel?.pix ? `<div class="card" style="margin-top:16px"><h3>Son kaydettiğin piksel eserin</h3><div class="pixgrid" style="max-width:240px">${H.prog.find((p) => p.week_id === 0).data.games.piksel.pix.split("").map((c) => `<div style="background:${PIX_COLS[+c]}"></div>`).join("")}</div></div>` : ""}</main><footer></footer>`;
   bindTop(); setAskCtx(["oyun", "teslim"]);
   event("game_open", key);
-  GAME_FN[key]($("#gbox"), async (res) => { await saveGame(key, res); H = await api("/api/home"); });
+  const gdata = ME0().games?.[key];
+  const cb = key === "kitap"
+    ? async (k) => { await api("/api/submission", { weekId: 0, blockId: "kitap-" + k.id, data: { ad: k.baslik, kitap: { baslik: k.baslik, tur: k.tur, yazar: k.yazar, sayfalar: k.sayfalar.map((p) => p.m) } }, submit: true }); event("kitap_yayin", k.baslik); }
+    : async (res) => { await saveGame(key, res); const g0 = H?.prog.find((p) => p.week_id === 0); if (g0) { g0.data.games = { ...(g0.data.games || {}), [key]: { ...res, at: Date.now() } }; } };
+  GAME_FN[key]($("#gbox"), cb, gdata);
 }
 
 /* ================================================================ lab sayfası */
+/* ================================================================ Çarşı: loncalar + mağaza */
+async function renderCarsi() {
+  H = await api("/api/home");
+  app.innerHTML = topbar() + `<main class="wrap wide"><section class="whead" style="--c:#e5b42c"><a href="#oyunlar" style="color:#cfc8f5">← Oyun Köşesi</a><h1>🛒 Çarşı: Loncalar ve Mağaza</h1><p style="color:#e3defc;font-size:18px;margin:0">Oyunlardan kazandığın akçelerle unvan, çerçeve, dükkân ve kafe süsleri, oyun özellikleri satın al. Bir loncaya katıl!</p></section><div class="card" id="cbox"></div></main><footer></footer>`;
+  bindTop(); event("game_open", "carsi"); await carsiSayfa($("#cbox"), api);
+}
 /* ================================================================ TÜBİTAK Proje Lab */
 async function renderProje() {
   H = await api("/api/home"); const r = await api("/api/proje");
