@@ -139,6 +139,8 @@ window.DSA_FILM = {
   set: (list) => { let r = H?.prog.find((p) => p.week_id === 902); if (!r && H) { r = { week_id: 902, data: {} }; H.prog.push(r); } if (r) r.data.filmler = list; api("/api/progress", { weekId: 902, data: { filmler: list } }).catch((e) => toast(e.message)); },
 };
 window.DSA_ESER = { kaydet: async (cv, meta) => { await saveWork(cv, meta); H = await api("/api/home"); }, liste: () => myWorks() };
+window.DSA_3D = () => import("./hub3d.js?v=17");
+window.DSA_WEBGL = (() => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; } })();
 window.DSA_TOP = () => { const t = document.querySelector("header.top"); if (t) { t.outerHTML = topbar(!!document.querySelector("header.top .nav")); bindTop(); } };
 window.DSA_GAME = {
   get: () => ME0(),
@@ -428,7 +430,7 @@ async function renderHome() {
     const GIK = { simetri: "🪞", motif: "🧩", ebru: "💧", afis: "🔎", piksel: "👾" };
     const w3 = { usta: ME0().usta || {}, games: GAMES.map((g) => ({ key: g.key, ad: g.ad, renk: g.renk, ikon: (g.ad.match(/^\p{Extended_Pictographic}/u) || [GIK[g.key] || "🎮"])[0] })), eserler: myWorks().map((w) => ({ ref: w.data.eser, ad: w.data.ad, atolye: w.data.atolye })), rozetler: badgeState(), labs: LABS.map((l) => ({ key: l.key, ad: l.ad, ikon: l.ikon, renk: l.renk })) };
     let st3 = null; try { st3 = JSON.parse(sessionStorage.getItem("dsa-3d") || "null"); } catch {}
-    import("./hub3d.js?v=16").then(({ mountWorld }) => { const box = $("#h3d"); if (!box) return; box.querySelector(".h3d-yuk")?.remove(); mountWorld(box, { sections: SL, avatar: ME0().avatar || {}, ad: String(H.me.name).split(" ")[0], data: w3, state: st3, save: (v) => { try { sessionStorage.setItem("dsa-3d", JSON.stringify(v)); } catch {} }, onGo: (k) => { location.hash = "#" + k; }, onLow: () => toast("Bu bilgisayarda 3D yavaş çalışıyor. Alttaki 'Basit görünüm' düğmesiyle kutulara geçebilirsin.") }); })
+    window.DSA_3D().then(({ mountWorld }) => { const box = $("#h3d"); if (!box) return; box.querySelector(".h3d-yuk")?.remove(); mountWorld(box, { sections: SL, avatar: ME0().avatar || {}, ad: String(H.me.name).split(" ")[0], data: w3, state: st3, save: (v) => { try { sessionStorage.setItem("dsa-3d", JSON.stringify(v)); } catch {} }, onGo: (k) => { location.hash = "#" + k; }, onLow: () => toast("Bu bilgisayarda 3D yavaş çalışıyor. Alttaki 'Basit görünüm' düğmesiyle kutulara geçebilirsin.") }); })
       .catch((e) => { console.error(e); store.set("dsa-gorunum", "kutu"); renderHome(); });
   }
   $$("canvas[data-art]").forEach((c) => paint(c, c.dataset.art, +c.dataset.seed));

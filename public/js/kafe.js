@@ -28,9 +28,10 @@ export function kafe(el, kaydet, data) {
   function basla() {
     st = { n: 8, gelen: 0, kuyruk: [], sec: null, kazanc: 0, sonuc: [], son: performance.now(), sonraki: 1, durdu: false, ocak: null };
     el.innerHTML = `<div class="kf"><div class="kf-tabela"><span>☕ <b>Torunka Kafe</b> ${dekor()}</span>${cuzdan()}<button class="btn2 sm" data-c="dur">⏸️ Mola</button></div>
-      <div class="kf-sahne"><div class="kf-kuyruk"></div></div><div class="kf-tezgah"><div class="kf-bos">👆 Bir müşteriye tıkla.</div></div></div>`;
+      <div class="kf-sahne"><div class="kf-kuyruk"></div></div><div class="kf-tezgah"><div class="kf-ust"><div class="kf3d" hidden></div><div class="kf-panel"><div class="kf-bos">👆 Bir müşteriye tıkla.</div></div></div></div></div>`;
     el.querySelector('[data-c="dur"]').onclick = (e) => { st.durdu = !st.durdu; e.target.textContent = st.durdu ? "▶️ Devam" : "⏸️ Mola"; };
     st.stopBilgi = bilgiZamanla((p) => { st.durdu = p; });
+    const k3 = el.querySelector(".kf3d"), S0 = st; if (window.DSA_WEBGL && window.DSA_3D) window.DSA_3D().then((kit) => { if (!k3.isConnected || st !== S0) return; st.c3 = kit.cezve3D(k3); cizT(); }).catch(() => {});
     requestAnimationFrame(dongu);
   }
   function musteri() {
@@ -58,7 +59,8 @@ export function kafe(el, kaydet, data) {
     q.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => { if (st.ocak?.yaniyor) return toast("Önce ocaktaki kahveyi al!"); st.sec = b.dataset.m; st.ocak = null; cizK(); cizT(); });
   }
   function cizT() {
-    const box = el.querySelector(".kf-tezgah"); const c = st.kuyruk.find((x) => x.id === st.sec);
+    const box = el.querySelector(".kf-panel"); const c = st.kuyruk.find((x) => x.id === st.sec); const k3 = el.querySelector(".kf3d");
+    if (k3) k3.hidden = !(st.c3 && c && c.tip === "kahve");
     if (!c) { box.innerHTML = `<div class="kf-bos">👆 Bir müşteriye tıkla.</div>`; return; }
     if (c.tip === "kitap") {
       const K = kitaplar();
@@ -72,8 +74,9 @@ export function kafe(el, kaydet, data) {
     // ---- kahve ocağı: adım adım
     const o = st.ocak || (st.ocak = { su: 0, kahve: 0, seker: 0, kar: 0, kopuk: 0, yaniyor: false, alindi: false, su_b: false, lokum: false, hiz: 0 });
     const hedefSeker = SEKER[c.seker][1] * c.fincan; const yesil = sahip("g_cezve") ? [62, 94] : [72, 90];
+    st.c3?.set({ su: o.su, kopuk: o.kopuk, yaniyor: o.yaniyor, alindi: o.alindi, lokum: o.lokum, su_b: o.su_b, yesil });
     box.innerHTML = `<div class="kf-ocak"><p><span class="dk-yuz sm">${c.m[0]}</span> <b>${esc(c.m[1])}:</b> “${esc(istek(c))}”</p>
-      <div class="kf-2"><div class="kf-cezve"><div class="kf-c-kab"><div class="kf-c-ic" style="height:${Math.min(100, o.su * 38)}%"></div><div class="kf-c-kopuk" style="height:${o.kopuk}%"></div><div class="kf-yesil" style="bottom:${yesil[0]}%;height:${yesil[1] - yesil[0]}%"></div></div><div class="kf-sap"></div><div class="kf-ates ${o.yaniyor ? "on" : ""}">🔥</div></div>
+      <div class="kf-2 ${st.c3 ? "k3var" : ""}"><div class="kf-cezve" ${st.c3 ? "hidden" : ""}><div class="kf-c-kab"><div class="kf-c-ic" style="height:${Math.min(100, o.su * 38)}%"></div><div class="kf-c-kopuk" style="height:${o.kopuk}%"></div><div class="kf-yesil" style="bottom:${yesil[0]}%;height:${yesil[1] - yesil[0]}%"></div></div><div class="kf-sap"></div><div class="kf-ates ${o.yaniyor ? "on" : ""}">🔥</div></div>
       <div class="kf-adim">
         <div class="${o.su ? "ok" : ""}">1. 💧 Su: <b>${o.su}</b> fincan <button class="btn2 sm" data-a="su" ${o.yaniyor || o.alindi ? "disabled" : ""}>+ 1 fincan su</button></div>
         <div class="${o.kahve ? "ok" : ""}">2. 🟤 Kahve: <b>${o.kahve}</b> tatlı kaşığı <button class="btn2 sm" data-a="kahve" ${o.yaniyor || o.alindi ? "disabled" : ""}>+ 1 kaşık</button></div>
@@ -81,9 +84,9 @@ export function kafe(el, kaydet, data) {
         <div class="${o.kar >= 3 ? "ok" : ""}">4. 🥄 Karıştır: ${"●".repeat(Math.min(3, o.kar))}${"○".repeat(Math.max(0, 3 - o.kar))} <button class="btn2 sm" data-a="kar" ${o.yaniyor || o.alindi ? "disabled" : ""}>Karıştır</button></div>
         <div>5. 🔥 ${o.alindi ? `<b>Ocaktan alındı (köpük %${Math.round(o.kopuk)})</b>` : o.yaniyor ? `<button class="btn big" data-a="al">✋ Ocaktan al!</button> <span class="small">Köpük yeşil bölgeye gelince al, taşırma!</span>` : `<button class="btn2" data-a="yak" ${o.su ? "" : "disabled"}>Kısık ateşte pişir</button>`}</div>
         <div>6. 🍽️ Servis: <label class="chk sm"><input type="checkbox" data-a="subar" ${o.su_b ? "checked" : ""}><span>Bir bardak su</span></label> <label class="chk sm"><input type="checkbox" data-a="lokum" ${o.lokum ? "checked" : ""}><span>Lokum</span></label></div>
-        <button class="btn" data-a="servis" ${o.alindi ? "" : "disabled"}>☕ Servis et</button> <span class="small muted">Hedef: ${c.fincan} fincan su, ${c.fincan} kaşık kahve, ${hedefSeker} kaşık şeker</span>
+        <button class="btn" data-a="servis" ${o.alindi ? "" : "disabled"}>☕ Servis et</button>${st.c3 ? `<span class="small"> · 🟢 Yeşil halka: köpüğün ulaşması gereken yer</span>` : ""} <span class="small muted">Hedef: ${c.fincan} fincan su, ${c.fincan} kaşık kahve, ${hedefSeker} kaşık şeker</span>
       </div></div></div>`;
-    box.querySelectorAll("[data-a]").forEach((b) => (b.type === "checkbox" ? (b.onchange = () => { o[b.dataset.a === "subar" ? "su_b" : "lokum"] = b.checked; }) : (b.onclick = () => {
+    box.querySelectorAll("[data-a]").forEach((b) => (b.type === "checkbox" ? (b.onchange = () => { o[b.dataset.a === "subar" ? "su_b" : "lokum"] = b.checked; st.c3?.set({ lokum: o.lokum, su_b: o.su_b }); }) : (b.onclick = () => {
       const a = b.dataset.a;
       if (a === "su") o.su = Math.min(3, o.su + 1); if (a === "kahve") o.kahve = Math.min(4, o.kahve + 1); if (a === "seker") o.seker = Math.min(5, o.seker + 0.5); if (a === "sekersifir") o.seker = 0; if (a === "kar") o.kar++;
       if (a === "yak") { o.yaniyor = true; o.hiz = 0; } if (a === "al") { o.yaniyor = false; o.alindi = true; }
@@ -93,7 +96,7 @@ export function kafe(el, kaydet, data) {
   }
   function ocakAdim(dt) {
     const o = st.ocak; o.hiz += dt * 1.6; o.kopuk = Math.min(110, o.kopuk + dt * (3 + o.hiz * 4.2));
-    const k = el.querySelector(".kf-c-kopuk"); if (k) k.style.height = Math.min(100, o.kopuk) + "%";
+    const k = el.querySelector(".kf-c-kopuk"); if (k) k.style.height = Math.min(100, o.kopuk) + "%"; st.c3?.set({ kopuk: o.kopuk, yaniyor: o.yaniyor });
     if (o.kopuk >= 108) { o.yaniyor = false; o.alindi = true; toast("💥 Kahve taştı!"); cizT(); }
   }
   function servis(c, o, hs, yesil) {

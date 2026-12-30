@@ -97,8 +97,19 @@ export function meydanCard(key, S, onAccept) {
   d.querySelector('[data-m="yeni"]').onclick = () => { d.remove(); meydanCard(key, S, onAccept); };
   d.querySelector('[data-m="ok"]').onclick = () => { d.remove(); done.add(L.indexOf(pick)); S.meydan = pick[0] + " " + pick[1]; const b = S.q(".mdz-bar"); if (b) { b.hidden = false; b.querySelector("span").textContent = S.meydan; } onAccept && onAccept(); };
 }
+// Eseri 3D nesne olarak göster: çini duvarda karo, kilim asılı halı, ebru masada kâğıt, tezhip kitap sayfası, piksel → voksel heykel
+const TUR3D = { ebru: "ebru", cini: "cini", kilim: "kilim", tezhip: "tezhip", piksel: "piksel" };
+const AD3D = { ebru: "Ebru kâğıdı masada", cini: "Çini karolar duvarda (sırlı ve parlak)", kilim: "Kilim duvarda asılı", tezhip: "Tezhip, kitap sayfasında", piksel: "Piksel sanatın 3D voksel heykel oldu!" };
+export function goster3D(canvas, key) {
+  const d = document.createElement("div"); d.className = "modal-bg";
+  d.innerHTML = `<div class="modal g3-modal"><div class="g3-top"><b>🧊 ${AD3D[key] || "Eserin sergide, spot ışığı altında"}</b><span class="small">Sürükle: döndür · Tekerlek: yakınlaş</span><button class="btn2 sm" data-x>Kapat ✕</button></div><div class="g3-box"><div class="h3d-yuk">3D sahne hazırlanıyor…</div></div></div>`;
+  document.body.appendChild(d); const kapat = () => d.remove(); d.querySelector("[data-x]").onclick = kapat; d.onclick = (e) => { if (e.target === d) kapat(); };
+  const kopya = document.createElement("canvas"); kopya.width = canvas.width; kopya.height = canvas.height; kopya.getContext("2d").drawImage(canvas, 0, 0);
+  window.DSA_3D().then(({ viewer3D }) => { const box = d.querySelector(".g3-box"); if (!box) return; box.innerHTML = ""; viewer3D(box, kopya, TUR3D[key] || "cerceve"); }).catch(() => { d.querySelector(".g3-box").innerHTML = "<p style='padding:30px'>Bu bilgisayarda 3D açılamadı.</p>"; });
+}
 export function wireSave(S, mount, getCanvas, key) {
   if (["ebru", "cini", "kilim", "tezhip"].includes(key)) try { startCarsi(S, key); } catch (e) { console.error(e); }
+  const top0 = S.q(".stage-top"); if (top0 && window.DSA_WEBGL && window.DSA_3D && !S.q('[data-act="g3"]')) { top0.querySelector("span")?.insertAdjacentHTML("afterend", `<button class="btn2 g3-btn" data-act="g3">🧊 3D'de gör</button>`); S.q('[data-act="g3"]').onclick = () => goster3D(getCanvas(), key); }
   // meydan okuma çubuğu + düğmesi
   const top = S.q(".stage-top");
   if (top && !S.q(".mdz-bar")) { top.insertAdjacentHTML("afterend", `<div class="mdz-bar" hidden>🎯 <span></span> <button class="lnk" data-act="mdzx">bırak</button></div>`); top.querySelector("span").insertAdjacentHTML("afterend", `<button class="btn2 mdz-btn" data-act="mdz">🎯 Meydan okuma</button>`); S.q('[data-act="mdz"]').onclick = () => meydanCard(key, S); S.q('[data-act="mdzx"]').onclick = () => { S.meydan = null; S.q(".mdz-bar").hidden = true; }; }

@@ -269,6 +269,6 @@ export function mountWorld(el, opt) {
   }
   if (state && state.oda && IC_MEKAN[state.oda]) iceri(state.oda); else meydan(state && state.oda);
   requestAnimationFrame(loop);
-  function dispose() { durdu = true; window.removeEventListener("resize", onResize); window.removeEventListener("keydown", kd); window.removeEventListener("keyup", kd); temizle(); renderer.dispose(); }
+  function dispose() { durdu = true; window.removeEventListener("resize", onResize); window.removeEventListener("keydown", kd); window.removeEventListener("keyup", kd); temizle(); renderer.dispose(); renderer.forceContextLoss(); }
   return { dispose };
 }
